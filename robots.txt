@@ -1,0 +1,648 @@
+# As a condition of accessing this website, you agree to abide by the following
+# content signals:
+
+# (a)  If a Content-Signal = yes, you may collect content for the corresponding
+#      use.
+# (b)  If a Content-Signal = no, you may not collect content for the
+#      corresponding use.
+# (c)  If the website operator does not include a Content-Signal for a
+#      corresponding use, the website operator neither grants nor restricts
+#      permission via Content-Signal with respect to the corresponding use.
+
+# The content signals and their meanings are:
+
+# search:   building a search index and providing search results (e.g., returning
+#           hyperlinks and short excerpts from your website's contents). Search does not
+#           include providing AI-generated search summaries.
+# ai-input: inputting content into one or more AI models (e.g., retrieval
+#           augmented generation, grounding, or other real-time taking of content for
+#           generative AI search answers).
+# ai-train: training or fine-tuning AI models.
+# use:      how AI systems may consume the content (immediate, reference, or full).
+
+# ANY RESTRICTIONS EXPRESSED VIA CONTENT SIGNALS ARE EXPRESS RESERVATIONS OF
+# RIGHTS UNDER ARTICLE 4 OF THE EUROPEAN UNION DIRECTIVE 2019/790 ON COPYRIGHT
+# AND RELATED RIGHTS IN THE DIGITAL SINGLE MARKET.
+
+# BEGIN Cloudflare Managed content
+
+
+User-agent: *
+Content-Signal: search=yes,ai-train=no,use=reference
+Allow: /
+
+# Training crawlers
+User-agent: Amazonbot
+Disallow: /
+
+User-agent: Applebot-Extended
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Diffbot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: GPTBot
+Disallow: /
+
+User-agent: omgili
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /
+
+User-agent: Claude-Web
+Disallow: /
+
+User-agent: cohere-ai
+Disallow: /
+
+User-agent: MistralAI-Training
+Disallow: /
+
+User-agent: meta-externalagent
+Disallow: /
+
+User-agent: GoogleOther
+Disallow: /
+
+User-agent: Baiduspider
+Disallow: /
+
+User-agent: PetalBot
+Disallow: /
+
+User-agent: AwarioSmartBot
+User-agent: AwarioRssBot
+Disallow: /
+
+User-agent: Google-CloudVertexBot
+Disallow: /
+
+User-agent: QualifiedBot
+Disallow: /
+
+User-agent: Cotoyogi
+Disallow: /
+
+User-agent: ICC-Crawler
+Disallow: /
+
+User-agent: atlassian-bot
+Disallow: /
+
+User-agent: FishBot
+Disallow: /
+
+User-agent: BorderxBot
+Disallow: /
+
+User-agent: NavuBot
+Disallow: /
+
+User-agent: SemrushBot-SWA
+Disallow: /
+
+User-agent: WARDBot
+Disallow: /
+
+User-agent: magpie-crawler
+Disallow: /
+
+User-agent: KimiBot
+Disallow: /
+
+User-agent: CitibotSiteCrawler
+Disallow: /
+
+# END Cloudflare Managed Content
+
+<!DOCTYPE html>
+<html lang="en" class="kwv-maintenance-checking">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keshav With Velo - Real Extension Preview</title>
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:image" content="https://keshavwithvelo.in/apple-touch-icon.png">
+    <meta name="twitter:image" content="https://keshavwithvelo.in/apple-touch-icon.png">
+    <script>
+        window.__KWV_MAINTENANCE_INITIAL__ = { checked: false, isActive: false, message: "" };
+        (function () {
+            var done = false;
+            function finish(data) {
+                if (done) return;
+                done = true;
+                window.__KWV_MAINTENANCE_INITIAL__ = Object.assign({ checked: true, isActive: false, message: "" }, data || {});
+                if (!(data && data.isActive)) document.documentElement.classList.remove("kwv-maintenance-checking");
+            }
+            fetch("https://api.keshavwithvelo.in/api/site-settings/maintenance", {
+                headers: { Accept: "application/json" },
+                cache: "no-store"
+            }).then(function (response) {
+                return response.ok ? response.json() : null;
+            }).then(finish).catch(function () {
+                finish({ isActive: false });
+            });
+            setTimeout(function () {
+                finish({ isActive: false });
+            }, 1800);
+        })();
+    </script>    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="custom-cursor-page">
+    <div class="motion-bg" aria-hidden="true">
+        <div class="motion-grid"></div>
+        <div class="motion-aurora aurora-one"></div>
+        <div class="motion-aurora aurora-two"></div>
+        <div class="motion-aurora aurora-three"></div>
+        <div class="motion-beams">
+            <span></span><span></span><span></span>
+        </div>
+        <div class="motion-lines">
+            <span></span><span></span><span></span><span></span>
+        </div>
+    </div>
+    <div class="scroll-orbit" aria-hidden="true">
+        <div class="scroll-track"><span id="scrollDot"></span></div>
+        <p id="scrollPercent">0%</p>
+    </div>
+    <div class="cursor-echo" id="cursorEcho" aria-hidden="true"></div>
+    <header class="site-header">
+        <a class="brand" href="#top">
+            <span class="brand-mark"><img src="assets/profile.png" alt="Keshav Editz"></span>
+            <span>Keshav With Velo</span>
+        </a>
+        <nav>
+            <a href="#workflow">Features</a>
+            <a href="#tutorial">Tutorial</a>
+            <a href="#pricing">Pricing</a>
+            <a href="contact.html">Contact Us</a>
+        </nav>
+        <div class="support-actions header-support-actions" aria-label="Support links">
+            <a class="support-icon support-mail" href="https://mail.google.com/mail/?view=cm&fs=1&to=keshavwithvelo@gmail.com" target="_blank" rel="noopener" aria-label="Email support" title="Email support">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h17v11h-17z"/><path d="m4 7 8 6 8-6"/></svg>
+            </a>
+            <a class="support-icon support-discord" href="https://discord.gg/Yx5VaqPtFq" target="_blank" rel="noopener" aria-label="Join Discord" title="Join Discord">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 8.1c2.5-.8 5.1-.8 7.6 0"/><path d="M8.4 16.4c2.4.8 4.8.8 7.2 0"/><path d="M7.6 5.6C5.7 6.3 4.6 8.9 4.2 16c1.4 1.5 3.3 2.6 5.3 3l.9-1.6"/><path d="M16.4 5.6c1.9.7 3 3.3 3.4 10.4-1.4 1.5-3.3 2.6-5.3 3l-.9-1.6"/><path d="M9.2 12.4h.1"/><path d="M14.7 12.4h.1"/></svg>
+            </a>
+            <a class="support-icon support-telegram" href="https://t.me/keshavwithvelochat" target="_blank" rel="noopener" aria-label="Telegram chat zone" title="Telegram chat zone">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4.6 3.8 11.2c-1 .4-1 1.8.1 2.1l4.3 1.3 1.6 5c.3 1 1.7 1.1 2.2.2l2.2-3.3 4.5 3.3c.8.6 1.9.1 2-.9L23 5.9c.2-.9-.9-1.6-2-1.3Z"/><path d="m8.2 14.6 9.5-6.1-7.7 8.2"/></svg>
+            </a>
+            <a class="support-icon support-instagram" href="https://www.instagram.com/keshav._editz/" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.2" y="4.2" width="15.6" height="15.6" rx="4.4"/><circle cx="12" cy="12" r="3.4"/><circle cx="16.6" cy="7.4" r="1"/></svg>
+            </a>
+            <a class="support-icon support-youtube" href="https://www.youtube.com/@Keshavwithvelo" target="_blank" rel="noopener" aria-label="YouTube channel" title="YouTube channel">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 8.1s-.2-1.6-.8-2.3c-.8-.8-1.7-.8-2.1-.9C16.2 4.7 12 4.7 12 4.7h0s-4.2 0-7.1.2c-.4.1-1.3.1-2.1.9C2.2 6.5 2 8.1 2 8.1s-.2 1.9-.2 3.9v1.8c0 1.9.2 3.9.2 3.9s.2 1.6.8 2.3c.8.8 1.9.8 2.4.9 1.7.2 6.8.2 6.8.2s4.2 0 7.1-.2c.4-.1 1.3-.1 2.1-.9.6-.7.8-2.3.8-2.3s.2-1.9.2-3.9V12c0-1.9-.2-3.9-.2-3.9Z"/><path d="m10 15.6 5.4-3.1L10 9.4v6.2Z"/></svg>
+            </a>
+        </div>
+        <button class="login-btn" id="loginOpen" type="button">
+            <span class="login-btn-dot" aria-hidden="true"></span>
+            <span id="loginButtonText">Login</span>
+        </button>
+        <button class="donate-btn" id="donateOpen" type="button">Donate</button>
+        <button class="buy-btn" data-open-payment="India Launch"><span class="buy-full-label">Buy Now ₹99 / $2</span><span class="buy-mobile-label" aria-hidden="true">Buy Now</span></button>
+        <div class="offer-ticker" id="offerTicker" aria-live="polite" aria-hidden="true">
+            <div class="offer-ticker-track" id="offerTickerTrack"></div>
+        </div>
+    </header>
+
+    <main id="top">
+        <aside class="promo-countdown" id="promoCountdown" aria-live="polite">
+            <div class="promo-countdown-grid" aria-label="Promotion countdown">
+                <span>
+                    <strong id="promoHours">40</strong>
+                    <small>Hours</small>
+                </span>
+                <i aria-hidden="true">:</i>
+                <span>
+                    <strong id="promoMinutes">00</strong>
+                    <small>Minutes</small>
+                </span>
+                <i aria-hidden="true">:</i>
+                <span>
+                    <strong id="promoSeconds">00</strong>
+                    <small>Seconds</small>
+                </span>
+            </div>
+            <p>Price will increase when this timer ends</p>
+        </aside>
+        <section class="panel-showcase" id="workflow">
+            <div class="orbit-head">
+                <p class="eyebrow">New 400x update</p>
+                <h2>Keshav With Velo 400x workflow pack</h2>
+                <p>The website preview now shows the updated 400x extension UI with a sharper creator panel, higher-quality workflow controls, captions, presets, overlays, SFX, browser tools, and faster edit utilities.</p>
+            </div>
+
+            <div class="feature-orbit" aria-label="Included extension features orbit">
+                <div class="version-live-badge" aria-label="400x new update available">
+                    <span>400x New Update Available</span>
+                    <span class="version-live-dot" aria-hidden="true"></span>
+                </div>
+                <div class="orbit-rings" aria-hidden="true"></div>
+
+                <div class="orbit-center" aria-label="Extension preview in center">
+                    <p class="eyebrow">400x extension preview</p>
+                    <div class="floating-panel-shell">
+                        <iframe
+                            class="real-extension-frame"
+                            src="extension/index.html?v=20260930-local-400x-preview-v2"
+                            title="Keshav With Velo moving extension preview">
+                        </iframe>
+                    </div>
+                </div>
+
+                <article class="orbit-card" style="--i:0">
+                    <span>400x Hyper Quality</span>
+                    <p>Updated V400x interface with sharper controls, cleaner layout, and a higher-quality creator workflow feel.</p>
+                </article>
+                <article class="orbit-card" style="--i:1">
+                    <span>Quality Enhancer</span>
+                    <p>Enhance footage quality for sharper creator previews and cleaner final edits.</p>
+                </article>
+                <article class="orbit-card" style="--i:2">
+                    <span>Carousel Pro Animations</span>
+                    <p>Create smooth carousel-style motion setups for reels, promos and edit packs.</p>
+                </article>
+                <article class="orbit-card" style="--i:3">
+                    <span>New Graphs</span>
+                    <p>Fresh graph controls for cleaner motion timing and better animation flow.</p>
+                </article>
+                <article class="orbit-card" style="--i:4">
+                    <span>Video Downloader</span>
+                    <p>Download reference videos directly inside the workflow for faster editing.</p>
+                </article>
+                <article class="orbit-card" style="--i:5">
+                    <span>Caption Engine</span>
+                    <p>Caption workflow stays inside the updated panel with creator-friendly language and style controls.</p>
+                </article>
+                <article class="orbit-card" style="--i:6">
+                    <span>Noise Remover</span>
+                    <p>Clean rough audio files before editing and exporting.</p>
+                </article>
+                <article class="orbit-card" style="--i:7">
+                    <span>Vocal Remover</span>
+                    <p>Separate vocals for cleaner reels, music edits and remixes.</p>
+                </article>
+                <article class="orbit-card" style="--i:8">
+                    <span>Auto Clip Cut</span>
+                    <p>Silence parts auto cut feature for faster talking-head edits.</p>
+                </article>
+                <article class="orbit-card" style="--i:9">
+                    <span>MP4 to MP3</span>
+                    <p>Convert creator files into MP3 directly from the workflow.</p>
+                </article>
+                <article class="orbit-card" style="--i:10">
+                    <span>Preset Packs</span>
+                    <p>20 text, 20 effects, 20 shakes and 20 CC presets included.</p>
+                </article>
+                <article class="orbit-card" style="--i:11">
+                    <span>Influencer CC</span>
+                    <p>Flow edits, car edits, CC looks and shake style presets.</p>
+                </article>
+                <article class="orbit-card" style="--i:12">
+                    <span>100+ Overlays</span>
+                    <p>Ready overlay pack for reels, edits, memes and motion graphics.</p>
+                </article>
+                <article class="orbit-card" style="--i:13">
+                    <span>100+ SFX</span>
+                    <p>Sound effects included for punchy cuts and transitions.</p>
+                </article>
+                <article class="orbit-card" style="--i:14">
+                    <span>Comp Saver</span>
+                    <p>Save and reuse repeated composition workflows.</p>
+                </article>
+                <article class="orbit-card" style="--i:15">
+                    <span>AE Project Saver</span>
+                    <p>Keep useful project setups ready for future edits.</p>
+                </article>
+                <article class="orbit-card" style="--i:16">
+                    <span>Effects Toggle</span>
+                    <p>Disable and enable effects quickly when previewing heavy comps.</p>
+                </article>
+                <article class="orbit-card" style="--i:17">
+                    <span>Notepad + BG Remove</span>
+                    <p>Notes and background removal tools inside the creator panel.</p>
+                </article>
+                <article class="orbit-card" style="--i:18">
+                    <span>Text Exploder + AEP Import</span>
+                    <p>Text exploder plus higher-version AEP support, useful for faster project conversion and cleaner edit setup.</p>
+                </article>
+            </div>
+        </section>
+
+        <section class="tutorial-section" id="tutorial">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow">Setup guide</p>
+                    <h2>Extension Tutorial</h2>
+                </div>
+                <p class="section-copy">The installation and first-use walkthrough will play here.</p>
+            </div>
+
+            <div class="tutorial-shell">
+                <div class="tutorial-video" data-youtube-url="">
+                    <!-- Tutorial ready hone ke baad apna YouTube URL yahan data-youtube-url me paste karna. -->
+                    <iframe
+                        id="tutorialFrame"
+                        title="Keshav With Velo extension tutorial"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        allowfullscreen>
+                    </iframe>
+                    <div class="tutorial-placeholder" id="tutorialPlaceholder">
+                        <span>Video coming soon</span>
+                        <strong>Extension tutorial</strong>
+                        <p>The YouTube preview will appear here when the tutorial is ready.</p>
+                    </div>
+                </div>
+                <div class="tutorial-copy">
+                    <span>01</span>
+                    <h3>How to install</h3>
+                    <p>Download the ZIP, extract it, copy the extension folder to Adobe CEP extensions, restart After Effects, then open Keshav With Velo from Window &gt; Extensions.</p>
+                    <a class="tutorial-watch" id="tutorialWatchLink" href="#" target="_blank" rel="noopener" aria-disabled="true">Watch full tutorial click here</a>
+                </div>
+            </div>
+        </section>
+
+        <section class="pricing" id="pricing">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow">Checkout ready</p>
+                    <h2>Pricing</h2>
+                </div>
+            </div>
+            <div class="price-grid">
+                <article>
+                    <p class="plan">India Launch</p>
+                    <h3 data-plan-price="India Launch">₹99</h3>
+                    <p>Full Keshav With Velo extension access for Indian editors. One license activates on one PC only.</p>
+                    <button class="pricing-buy" data-open-payment="India Launch"><span data-plan-button="India Launch">Buy for ₹99</span><i aria-hidden="true"></i></button>
+                </article>
+                <article>
+                    <p class="plan">International</p>
+                    <h3 data-plan-price="International">$2</h3>
+                    <p>Simple global pricing for editors outside India. One license activates on one PC only.</p>
+                    <button class="pricing-buy" data-open-payment="International"><span data-plan-button="International">Buy for $2</span><i aria-hidden="true"></i></button>
+                </article>
+            </div>
+            <div class="terms-panel" id="terms">
+                <div>
+                    <p class="eyebrow">Terms and conditions</p>
+                    <h3>Digital product policy</h3>
+                </div>
+                <ul>
+                    <li>All sales are final. No refund is available after successful payment because the extension ZIP and license key are delivered digitally.</li>
+                    <li>Each license key is for one user and one PC only. After activation, the key is permanently bound to the first activated device.</li>
+                    <li>The same key cannot be activated again on another PC. Device reset is only available at admin discretion for genuine support cases.</li>
+                    <li>Do not share, resell, leak, modify, or redistribute the extension, license key, presets, overlays, SFX, or included assets.</li>
+                    <li>Use the correct email at checkout. The license key and download link are sent to that email after payment confirmation.</li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="support-section" id="support">
+            <div>
+                <p class="eyebrow">Contact support</p>
+                <h2>Need help after purchase?</h2>
+                <p>For license, download, installation, or extension support, contact us directly by email.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <footer>
+        <div class="footer-brand">
+            <span>Keshav With Velo</span>
+            <small>Digital After Effects extension by Keshav Editz</small>
+        </div>
+        <div class="footer-actions">
+            <div class="footer-links" aria-label="Business policy links">
+                <a href="terms.html">Terms</a>
+                <a href="privacy.html">Privacy Policy</a>
+                <a href="refund.html">Cancellation & Refunds</a>
+                <a href="shipping.html">Shipping Policy</a>
+                <a href="contact.html">Contact Us</a>
+            </div>
+            <button data-scroll="#top">Back to top</button>
+        </div>
+    </footer>
+
+    <div class="modal donate-modal" id="donateModal" aria-hidden="true">
+        <div class="modal-card donate-modal-card">
+            <button class="modal-close" id="donateClose" aria-label="Close donation options"><span>x</span></button>
+            <section class="donate-shell" aria-label="Donation options">
+                <div class="donate-intro">
+                    <p class="eyebrow">Support the creator</p>
+                    <h2>Donate to Keshav With Velo</h2>
+                    <p>Choose Razorpay/UPI for India or PayPal for international support.</p>
+                    <div class="donate-payment-links">
+                        <a class="primary-btn donate-direct-link" href="https://razorpay.me/@keshavwithvelo" target="_blank" rel="noopener">
+                            <span>Open Razorpay link</span>
+                            <span class="donate-link-arrow" aria-hidden="true">↗</span>
+                        </a>
+                        <a class="primary-btn donate-direct-link donate-paypal-link" href="https://www.paypal.com/ncp/payment/TECW93XJMXV6A" target="_blank" rel="noopener">
+                            <span>Open PayPal link</span>
+                            <span class="donate-link-arrow" aria-hidden="true">↗</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="donate-options">
+                    <article class="donate-card donate-qr-card">
+                        <span>India / UPI</span>
+                        <strong>Razorpay</strong>
+                        <img src="assets/donate-razorpay-qr.png" alt="Razorpay donation QR for Keshav With Velo">
+                    </article>
+                    <article class="donate-card donate-qr-card donate-paypal-card">
+                        <span>International</span>
+                        <strong>PayPal</strong>
+                        <img src="assets/donate-paypal-qr.png" alt="PayPal donation QR for Keshav With Velo">
+                    </article>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div class="modal" id="paymentModal" aria-hidden="true">
+        <div class="modal-card">
+            <button class="modal-close" id="modalClose" aria-label="Close"><span>x</span></button>
+            <section class="checkout-choice" id="checkoutChoice" aria-label="Choose checkout region">
+                <p class="eyebrow">Choose payment method</p>
+                <h2>Where are you buying from?</h2>
+                <p>Select India checkout for INR payment or International checkout for USD payment.</p>
+                <button class="donate-inline-btn" type="button" data-open-donate>Donate instead</button>
+                <div class="checkout-plan-switch checkout-choice-grid" aria-label="Choose payment method">
+                    <button class="checkout-plan-option active" type="button" data-select-plan="India Launch">
+                        <span>India</span>
+                        <strong>₹99</strong>
+                        <em>Pay in INR</em>
+                        <b>Click here to continue</b>
+                    </button>
+                    <button class="checkout-plan-option" type="button" data-select-plan="International">
+                        <span>International</span>
+                        <strong>$2</strong>
+                        <em>Pay in USD</em>
+                        <b>Click here to continue</b>
+                    </button>
+                </div>
+            </section>
+
+            <div class="checkout-shell" id="checkoutDetails" hidden>
+                <aside class="checkout-summary">
+                    <p class="eyebrow">Secure checkout</p>
+                    <h2 id="modalTitle">India Launch checkout</h2>
+                    <div class="checkout-product">
+                        <img src="assets/profile.png" alt="Keshav With Velo">
+                        <div>
+                            <strong>Keshav With Velo</strong>
+                            <span>400x Workflow Edition</span>
+                        </div>
+                    </div>
+                    <div class="checkout-price">
+                        <span id="checkoutPlanLabel">India Launch</span>
+                        <strong id="checkoutPriceLabel">₹99</strong>
+                        <small class="checkout-discount hidden" id="checkoutDiscountLine"></small>
+                        <p>Instant license delivery after payment confirmation.</p>
+                    </div>
+                    <ul class="checkout-includes">
+                        <li>Full ZIP</li>
+                        <li>License email</li>
+                        <li>All packs</li>
+                        <li>Support</li>
+                    </ul>
+                    <div class="checkout-security">
+                        <span>Protected delivery</span>
+                        <span>One PC license</span>
+                        <span>No refund</span>
+                    </div>
+                </aside>
+
+                <form class="checkout-action" id="checkoutForm">
+                    <label class="checkout-field">
+                        <span>Full name</span>
+                        <input id="checkoutName" name="name" type="text" autocomplete="name" minlength="2" maxlength="80" required>
+                    </label>
+                    <label class="checkout-field">
+                        <span>Email for your license</span>
+                        <input id="checkoutEmail" name="email" type="email" autocomplete="email" maxlength="254" required>
+                    </label>
+                    <label class="checkout-field checkout-coupon-field" id="checkoutCouponField">
+                        <span>Coupon code</span>
+                        <input id="checkoutCoupon" name="couponCode" type="text" autocomplete="off" maxlength="40" placeholder="Optional">
+                    </label>
+                    <label class="checkout-terms">
+                        <input id="checkoutTerms" name="terms" type="checkbox" required>
+                        <span>
+                            <strong>I accept the digital product terms.</strong>
+                            <small>No refund after successful payment. One license activates on one PC only.</small>
+                        </span>
+                    </label>
+                    <button class="primary-btn checkout-submit" type="submit">
+                        <span id="checkoutButtonText">Checkout</span>
+                        <span class="checkout-arrow" aria-hidden="true"></span>
+                    </button>
+                    <p class="checkout-note" id="checkoutStatus">Razorpay gateway will open after checkout.</p>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal login-modal" id="loginModal" aria-hidden="true">
+        <div class="modal-card login-modal-card">
+            <button class="modal-close" id="loginClose" aria-label="Close login"><span>x</span></button>
+            <div class="login-shell">
+                <aside class="login-hero">
+                    <p class="eyebrow">Customer access</p>
+                    <h2>Login to your 400x account</h2>
+                    <p>Only purchased users can enter. Use the activation email from checkout and the last 4 characters of your license key.</p>
+                    <div class="login-product">
+                        <img src="assets/profile.png" alt="Keshav With Velo">
+                        <div>
+                            <strong>Keshav With Velo</strong>
+                            <span>400x Workflow Edition</span>
+                        </div>
+                    </div>
+                    <div class="login-trust-row" aria-label="Login requirements">
+                        <span>Purchased email</span>
+                        <span>Last 4 key check</span>
+                        <span>Secure access</span>
+                    </div>
+                </aside>
+
+                <section class="login-panel">
+                    <form class="login-form" id="customerLoginForm">
+                        <label class="checkout-field">
+                            <span>Activation email</span>
+                            <input id="loginEmail" name="email" type="email" autocomplete="email" maxlength="254" placeholder="your@email.com" required>
+                        </label>
+                        <label class="checkout-field">
+                            <span>License key last 4</span>
+                            <span class="license-last4-input-wrap">
+                                <span class="license-last4-prefix" aria-hidden="true">XXXX - XXXX - XXXX -</span>
+                                <input id="loginKeyLast4" name="keyLast4" type="text" inputmode="text" autocomplete="one-time-code" minlength="4" maxlength="4" placeholder="AB12" required>
+                            </span>
+                        </label>
+                        <button class="primary-btn checkout-submit login-submit" type="submit">
+                            <span id="loginSubmitText">Verify login</span>
+                            <span class="checkout-arrow" aria-hidden="true"></span>
+                        </button>
+                        <p class="checkout-note" id="loginStatus">Enter the same email used during purchase.</p>
+                    </form>
+
+                    <div class="login-dashboard" id="loginDashboard" hidden>
+                        <p class="eyebrow">Access unlocked</p>
+                        <h3>View Profile</h3>
+                        <p id="loginWelcome">Your purchase is verified.</p>
+                        <div class="login-account-grid">
+                            <span>
+                                <small>Email</small>
+                                <strong id="loginAccountEmail">-</strong>
+                            </span>
+                            <span>
+                                <small>License</small>
+                                <strong id="loginAccountHint">****</strong>
+                            </span>
+                            <span>
+                                <small>Status</small>
+                                <strong id="loginAccountStatus">Verified</strong>
+                            </span>
+                        </div>
+                        <div class="profile-update-card">
+                            <span>Latest extension update</span>
+                            <strong>400x workflow ZIP</strong>
+                            <p>Download the latest verified 400x extension build for your account.</p>
+                            <button class="primary-btn checkout-submit" type="button" id="customerDownloadUpdate">
+                                <span id="customerDownloadText">Download new version</span>
+                                <span class="checkout-arrow" aria-hidden="true"></span>
+                            </button>
+                            <p class="checkout-note" id="customerDownloadStatus">Available only after purchase verification.</p>
+                        </div>
+                        <div class="login-dashboard-actions">
+                            <a class="primary-btn login-support-link" href="contact.html">Get support</a>
+                            <button class="ghost-login-btn" type="button" id="customerLogout">Logout</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script src="script.js?v=international-price-2"></script>
+</body>
+</html>
