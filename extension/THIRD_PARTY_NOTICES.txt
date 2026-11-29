@@ -1,0 +1,14 @@
+Keshav With Velo - Third Party Notices
+
+Real-ESRGAN NCNN Vulkan
+- Project: Real-ESRGAN / Real-ESRGAN-ncnn-vulkan
+- Source: https://github.com/xinntao/Real-ESRGAN
+- NCNN Vulkan implementation reference: https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan
+- License: MIT License
+- Bundled purpose: optional local image enhancement/upscaling engine.
+- Notes: Includes portable Real-ESRGAN NCNN Vulkan executable and model files from the official release package. Keep upstream LICENSE/README files with redistributed binaries/models.
+
+FFmpeg
+- Bundled purpose: decoding, encoding, muxing, and existing traditional enhancement filters.
+- Current bundle path: bin/ffmpeg/ffmpeg.exe
+- Note: ffprobe support is enabled and bin/ffmpeg/ffprobe.exe is bundled for Windows.

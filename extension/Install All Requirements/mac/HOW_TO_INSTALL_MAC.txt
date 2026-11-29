@@ -1,0 +1,37 @@
+Keshav Velo Tools - Mac Requirements Installer
+
+Use this file only on macOS.
+
+How to install:
+
+1. Fully quit Adobe After Effects.
+2. Open the KESHAVWITHVELO extension folder.
+3. Double click:
+   INSTALL_REQUIREMENTS_MAC.command
+4. If macOS blocks it, right click the file and choose Open.
+   If macOS says the file cannot be executed, open Terminal in the extension folder and run:
+   chmod +x INSTALL_REQUIREMENTS_MAC.command "Install All Requirements/mac/install_all_requirements_macos.command"
+   Then double click INSTALL_REQUIREMENTS_MAC.command again.
+5. If Terminal asks for your Mac password, type it and press Enter.
+   The password will not show while typing. That is normal.
+6. Wait until the installer says it is done.
+7. Fully quit Terminal if needed.
+8. Reopen Adobe After Effects and open Keshav Velo Tools again.
+
+This installer checks and installs the requirements used by the extension:
+
+- Homebrew
+- Node.js and npm
+- Python 3
+- FFmpeg and FFprobe
+- yt-dlp
+- Real-ESRGAN for the Enhancer
+- Audio AI tools for Audio Cleaner and Vocal Remover
+- Required npm packages used by the panel
+
+Important:
+
+- Keep this installer inside the KESHAVWITHVELO extension folder.
+- Internet is required while installing.
+- Run this only on Mac. Windows users should use the Windows folder.
+- If something fails, run this installer again after checking internet.

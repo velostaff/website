@@ -1,0 +1,29 @@
+{
+  "name": "keshavwithvelo",
+  "version": "1.1.6",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@imgly/background-removal": "^1.7.0",
+    "@imgly/background-removal-node": "^1.4.5",
+    "adm-zip": "^0.6.0",
+    "onnxruntime-web": "^1.21.0",
+    "sharp": "^0.32.6"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.1"
+  },
+  "allowScripts": {
+    "sharp@0.32.6": true,
+    "onnxruntime-node@1.17.3": true,
+    "esbuild@0.28.1": true,
+    "protobufjs@7.6.5": true
+  }
+}

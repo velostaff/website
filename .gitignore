@@ -1,0 +1,9 @@
+.env
+**/.env
+node_modules/
+**/node_modules/
+extension/bin/
+**/*.zip
+*.mp4
+*.wav
+logs/

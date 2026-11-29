@@ -1,0 +1,30 @@
+Keshav Velo Tools - Windows Requirements Installer
+
+Use this file only on Windows.
+
+How to install:
+
+1. Fully quit Adobe After Effects.
+2. Open the KESHAVWITHVELO extension folder.
+3. Right click INSTALL_REQUIREMENTS_WINDOWS.cmd.
+4. Choose Run as administrator.
+5. Wait until the installer says it is done.
+6. Reopen Adobe After Effects and open Keshav Velo Tools again.
+
+This installer checks and installs the requirements used by the extension:
+
+- Node.js and npm
+- Python 3.11
+- FFmpeg and FFprobe
+- yt-dlp
+- Real-ESRGAN for the Enhancer
+- Audio AI tools for Audio Cleaner and Vocal Remover
+- Required npm packages used by the panel
+- BG Remover native packages: sharp and onnxruntime-node
+
+Important:
+
+- Keep this installer inside the KESHAVWITHVELO extension folder.
+- Internet is required while installing.
+- Run this only on Windows. Mac users should use INSTALL_REQUIREMENTS_MAC.command.
+- If something fails, run this installer again after checking internet.
