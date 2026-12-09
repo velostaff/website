@@ -720,9 +720,6 @@ const customerLogout = document.getElementById("customerLogout");
 const loginAccountEmail = document.getElementById("loginAccountEmail");
 const loginAccountHint = document.getElementById("loginAccountHint");
 const loginAccountStatus = document.getElementById("loginAccountStatus");
-const loginWelcome = document.getElementById("loginWelcome");
-const customerDownloadUpdate = document.getElementById("customerDownloadUpdate");
-const customerDownloadText = document.getElementById("customerDownloadText");
 const customerDownloadStatus = document.getElementById("customerDownloadStatus");
 const donateOpen = document.getElementById("donateOpen");
 const donateModal = document.getElementById("donateModal");
@@ -944,6 +941,7 @@ function setCustomerDownloadStatus(message, mode = "") {
     if (!customerDownloadStatus) return;
     customerDownloadStatus.className = `checkout-note${mode ? ` ${mode}` : ""}`;
     customerDownloadStatus.textContent = message;
+    customerDownloadStatus.hidden = !message;
 }
 
 function renderCustomerSession(customer) {
@@ -953,13 +951,13 @@ function renderCustomerSession(customer) {
 
     if (customerLoginForm) customerLoginForm.hidden = isLoggedIn;
     if (loginDashboard) loginDashboard.hidden = !isLoggedIn;
+    loginModal?.classList.toggle("has-account", isLoggedIn);
+    setCustomerDownloadStatus("");
     if (!isLoggedIn) return;
 
     if (loginAccountEmail) loginAccountEmail.textContent = customer.email;
     if (loginAccountHint) loginAccountHint.textContent = `**** ${customer.licenseHint || "----"}`;
     if (loginAccountStatus) loginAccountStatus.textContent = customer.licenseStatus || "Verified";
-    if (loginWelcome) loginWelcome.textContent = `${customer.product || "Your 400x access"} is verified for this purchase email.`;
-    setCustomerDownloadStatus("Download the latest verified extension ZIP for this account.");
 }
 
 function openLoginModal() {
@@ -1054,7 +1052,9 @@ customerLogout?.addEventListener("click", () => {
     requestAnimationFrame(() => document.getElementById("loginEmail")?.focus());
 });
 
-customerDownloadUpdate?.addEventListener("click", () => {
+loginDashboard?.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-download-edition]");
+    if (!button) return;
     const customer = readCustomerSession();
     const email = customer?.email;
     const keyLast4 = String(customer?.keyLast4 || customer?.licenseHint || "").trim().toUpperCase();
@@ -1064,12 +1064,11 @@ customerDownloadUpdate?.addEventListener("click", () => {
         return;
     }
 
-    setCustomerDownloadStatus("Checking latest update access...", "loading");
-    if (customerDownloadText) customerDownloadText.textContent = "Opening download...";
+    setCustomerDownloadStatus("");
 
     const form = document.createElement("form");
     form.method = "POST";
-    form.action = `${API_BASE_URL}/api/customer-download`;
+    form.action = `${API_BASE_URL}/api/customer-download/${encodeURIComponent(button.dataset.downloadEdition)}`;
     form.target = "_blank";
     form.style.display = "none";
 
@@ -1083,15 +1082,12 @@ customerDownloadUpdate?.addEventListener("click", () => {
     keyInput.name = "keyLast4";
     keyInput.value = keyLast4;
 
+    form.rel = "noopener";
     form.append(emailInput, keyInput);
     document.body.appendChild(form);
     form.submit();
     form.remove();
 
-    window.setTimeout(() => {
-        setCustomerDownloadStatus("If your browser blocked the new tab, allow popups and click download new version again.");
-        if (customerDownloadText) customerDownloadText.textContent = "Download new version";
-    }, 900);
 });
 
 renderCustomerSession(readCustomerSession());

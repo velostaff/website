@@ -7331,3 +7331,35 @@ footer button:hover {
         z-index: 3 !important;
     }
 }
+
+.login-modal.has-account .login-modal-card {
+    width: min(1080px, calc(100vw - 28px));
+    max-height: calc(100dvh - 28px);
+    overflow-y: auto;
+}
+.login-modal.has-account .login-shell, .profile-editions[hidden] { display: none; }
+.profile-editions {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    padding: 0;
+}
+.profile-editions section { min-width: 0; padding: 56px 28px 32px; }
+.account-pane { background: radial-gradient(at top left, #381116, transparent 72%); }
+.account-pane strong { overflow-wrap: anywhere; }
+.edition-pane {
+    text-align: center;
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border-left: 1px solid #302528;
+}
+.edition-pane .checkout-submit { margin-top: 24px; width: 100%; }
+.profile-editions #customerDownloadStatus { grid-column: 1 / -1; margin: 10px 24px; }
+@media (max-width: 760px) {
+    .profile-editions { grid-template-columns: 1fr; }
+    .profile-editions section { padding: 24px; }
+    .profile-editions .account-pane { padding-top: 46px; }
+    .edition-pane { border-left: 0; border-top: 1px solid #302528; }
+    .edition-pane .checkout-submit { margin-top: 12px; }
+}

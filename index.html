@@ -33,7 +33,7 @@
                 finish({ isActive: false });
             }, 1800);
         })();
-    </script>    <link rel="stylesheet" href="styles.css">
+    </script>    <link rel="stylesheet" href="styles.css?v=profile-editions-2">
 </head>
 <body class="custom-cursor-page">
     <div class="motion-bg" aria-hidden="true">
@@ -474,10 +474,12 @@
                         <p class="checkout-note" id="loginStatus">Enter the same email used during purchase.</p>
                     </form>
 
-                    <div class="login-dashboard" id="loginDashboard" hidden>
-                        <p class="eyebrow">Access unlocked</p>
-                        <h3>View Profile</h3>
-                        <p id="loginWelcome">Your purchase is verified.</p>
+                </section>
+            </div>
+            <div class="login-dashboard profile-editions" id="loginDashboard" hidden>
+                <section class="account-pane">
+                    <p class="eyebrow">Customer access</p>
+                    <h3>Your 400X account</h3>
                         <div class="login-account-grid">
                             <span>
                                 <small>Email</small>
@@ -492,27 +494,27 @@
                                 <strong id="loginAccountStatus">Verified</strong>
                             </span>
                         </div>
-                        <div class="profile-update-card">
-                            <span>Latest extension update</span>
-                            <strong>400x workflow ZIP</strong>
-                            <p>Download the latest verified 400x extension build for your account.</p>
-                            <button class="primary-btn checkout-submit" type="button" id="customerDownloadUpdate">
-                                <span id="customerDownloadText">Download new version</span>
-                                <span class="checkout-arrow" aria-hidden="true"></span>
-                            </button>
-                            <p class="checkout-note" id="customerDownloadStatus">Available only after purchase verification.</p>
-                        </div>
                         <div class="login-dashboard-actions">
                             <a class="primary-btn login-support-link" href="contact.html">Get support</a>
                             <button class="ghost-login-btn" type="button" id="customerLogout">Logout</button>
                         </div>
-                    </div>
                 </section>
+                <section class="edition-pane">
+                    <p class="eyebrow">400X for After Effects</p>
+                    <h3>2019&ndash;2022</h3>
+                    <button type="button" class="primary-btn checkout-submit" data-download-edition="legacy" aria-label="Download 400X for After Effects 2019&ndash;2022">Download 400X <span class="checkout-arrow" aria-hidden="true"></span></button>
+                </section>
+                <section class="edition-pane">
+                    <p class="eyebrow">400X for After Effects</p>
+                    <h3>2023&ndash;2027</h3>
+                    <button type="button" class="primary-btn checkout-submit" data-download-edition="current" aria-label="Download 400X for After Effects 2023&ndash;2027">Download 400X <span class="checkout-arrow" aria-hidden="true"></span></button>
+                </section>
+                <p id="customerDownloadStatus" role="status" hidden></p>
             </div>
         </div>
     </div>
 
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-    <script src="script.js"></script>
+    <script src="script.js?v=profile-editions-3"></script>
 </body>
 </html>
