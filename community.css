@@ -638,21 +638,29 @@ html:has(dialog[open]) #concierge,
 
 #replacement > .close,
 #account > .close {
+  /* Sticky insets start inside the sheet padding. Clear the absolute button's right inset. */
   position: sticky;
   float: right;
-  top: -18px;
-  margin: -18px -8px -16px 0;
+  inset: -30px auto auto;
+  margin: -30px -30px -4px 0;
   background: #ededf0;
 }
 #replacement > .close:hover,
 #account > .close:hover {
   background: #dedee3;
 }
-@media (min-width: 521px) {
+@media (min-width: 521px) and (max-width: 760px) {
   #replacement > .close,
   #account > .close {
-    top: -25px;
-    margin: -25px -25px -9px 0;
+    top: -26px;
+    margin: -26px -8px -8px 0;
+  }
+}
+@media (max-width: 520px) {
+  #replacement > .close,
+  #account > .close {
+    top: -22px;
+    margin: -22px -9px -12px 0;
   }
 }
 
