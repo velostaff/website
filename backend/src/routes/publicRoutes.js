@@ -238,7 +238,8 @@ publicRoutes.use((req, res, next) => {
 });
 
 publicRoutes.get("/health", (req, res) => {
-  res.json({ status: "ok", service: "licensing", time: new Date().toISOString() });
+  db.prepare("SELECT 1 FROM licenses LIMIT 1").get();
+  res.json({ status: "ok", service: "licensing", storeApi: 2, time: new Date().toISOString() });
 });
 
 publicRoutes.get("/site-settings/tutorial", async (req, res) => {
@@ -675,7 +676,7 @@ async function requireLicense(req, res, next) {
 }
 
 publicRoutes.post("/customer-login", validate(customerAccessSchema), requireLicense, (req, res) => {
-  res.json({ status: "success", customer: customerFromLicense(req.license) });
+  res.json({ status: "success", customer: customerFromLicense(req.license), driveAvailable: Boolean(config.currentDrive) });
 });
 
 publicRoutes.post(
@@ -684,6 +685,7 @@ publicRoutes.post(
   requireLicense,
   (req, res) => {
     const edition = req.params.edition || req.body.edition || "current";
+    if (edition === "drive" && config.currentDrive) return res.json({ driveUrl: config.currentDrive.href });
     if (!["legacy", "current"].includes(edition)) return res.sendStatus(404);
     if (!editionPath(edition))
       return res.status(503).json({ reason: "Download unavailable. Please contact support." });

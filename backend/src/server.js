@@ -1,6 +1,6 @@
 import path from "path";
 import express from "express";
-import cors from "cors";
+import { storeCors } from "./middleware/storeCors.js";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import { fileURLToPath } from "url";
@@ -22,36 +22,7 @@ app.use(
   }),
 );
 
-const allowedOrigins = new Set(
-  [
-    ...config.frontendOrigins,
-    "https://api.keshavwithvelo.in",
-    "https://keshavwithvelo.in",
-    "https://keshavwithvelo.pages.dev",
-    "https://www.keshavwithvelo.in",
-    "https://website-0fny.onrender.com",
-    "http://localhost:8080",
-    "file://",
-  ].filter(Boolean),
-);
-
-app.use(
-  cors({
-    origin:
-      config.nodeEnv === "production"
-        ? (origin, callback) => {
-            if (!origin || allowedOrigins.has(origin)) return callback(null, true);
-            if (origin === "null") return callback(null, true);
-            return callback(new Error(`CORS blocked for origin: ${origin}`));
-          }
-        : (origin, callback) =>
-            callback(
-              null,
-              !origin || origin === "null" || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin),
-            ),
-    credentials: true,
-  }),
-);
+app.use(storeCors(config));
 app.use(
   rateLimit({
     windowMs: 15 * 60 * 1000,

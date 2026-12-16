@@ -32,3 +32,7 @@ logs/
 !/assets/velo-400x.mp4
 !/assets/tabs/carousel.mp4
 !/assets/type/*.mp4
+
+# Private API releases and online backups
+backend/.store-releases/
+backend/.store-deploy.lock

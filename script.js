@@ -380,7 +380,8 @@
     $("#loginStatus").textContent = "";
     $("button", login).disabled = true;
     try {
-      const { customer } = await api("customer-login", credentials);
+      const { customer, driveAvailable } = await api("customer-login", credentials);
+      $("#driveMirror").hidden = !driveAvailable;
       access = credentials;
       login.reset();
       login.hidden = true;
@@ -415,7 +416,25 @@
     };
     $("#editions").append(button);
   });
+  $("#driveMirror").onclick = async () => {
+    const session = access;
+    if (!session) return;
+    $("#driveMirror").disabled = true;
+    $("#loginStatus").textContent = "";
+    try {
+      const { driveUrl } = await api("customer-download/drive", session);
+      const link = new URL(driveUrl);
+      if (link.origin !== "https://drive.google.com" || link.username || link.password)
+        throw new Error("Invalid Google Drive response.");
+      if (access === session) location.assign(link.href);
+    } catch (error) {
+      $("#loginStatus").textContent = error.message;
+    } finally {
+      $("#driveMirror").disabled = false;
+    }
+  };
   $("#logout").onclick = () => {
+    $("#driveMirror").hidden = true;
     access = null;
     $("#downloads").hidden = true;
     $("#accountText").textContent = "My account";

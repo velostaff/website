@@ -1,5 +1,9 @@
 (() => {
   "use strict";
+  if (/^[a-f0-9]{8}\.keshavwithvelo\.pages\.dev$/.test(location.hostname)) {
+    location.replace("https://api.keshavwithvelo.in/admin/");
+    return;
+  }
   const $ = (s) => document.querySelector(s);
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   const origin = local

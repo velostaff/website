@@ -7,7 +7,7 @@
     <title>Store admin · Keshav With Velo</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23db1233'/%3E%3Cpath d='M5 7h6l5 12 5-12h6l-8 18h-6z' fill='white'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="admin.css?v=reissue10" />
-    <script defer src="admin.js?v=reissue10"></script>
+    <script defer src="admin.js?v=store11"></script>
   </head>
   <body>
     <header>

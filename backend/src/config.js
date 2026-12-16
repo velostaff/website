@@ -1,7 +1,13 @@
 import dotenv from "dotenv";
-import {randomBytes} from "node:crypto";
+import { randomBytes } from "node:crypto";
+import { join } from "node:path";
+import { remoteLink } from "./utils/remoteEditions.js";
 
 dotenv.config();
+if (process.env.NODE_ENV === "production") {
+  dotenv.config({ path: ".env.store" });
+  dotenv.config({ path: join(import.meta.dirname, "../.env.store") });
+}
 
 if (process.env.NODE_ENV === "production") {
   for (const key of ["JWT_SECRET", "LICENSE_HASH_SECRET", "ADMIN_PASSWORD"]) {
@@ -38,6 +44,8 @@ export const config = {
   },
   productId: process.env.EXTENSION_PRODUCT_ID || "keshav-with-velo",
   extensionZipPath: process.env.EXTENSION_ZIP_PATH || "./storage/extensions/keshav-with-velo.zip",
+  legacyR2: remoteLink(process.env.LEGACY_R2_URL, "r2"),
+  currentDrive: remoteLink(process.env.CURRENT_DRIVE_URL, "drive"),
   legacyZipPath: process.env.LEGACY_ZIP_PATH || "./storage/extensions/keshav-with-velo-legacy.zip",
   licenseExpiryDays: Number(process.env.LICENSE_EXPIRY_DAYS || 365),
   maxFailedActivationsPerHour: Number(process.env.MAX_FAILED_ACTIVATIONS_PER_HOUR || 8),

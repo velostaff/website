@@ -19,6 +19,8 @@ test("store purchase and private delivery", async (t) => {
   const base = "http://127.0.0.1:" + server.address().port;
   Object.assign(process.env, {
     NODE_ENV: "test",
+    LEGACY_R2_URL: "",
+    CURRENT_DRIVE_URL: "",
     DATABASE_PATH: file("test.sqlite"),
     MONGODB_URI: "",
     PUBLIC_BASE_URL: base,
@@ -150,6 +152,49 @@ test("store purchase and private delivery", async (t) => {
     assert.equal(partial.status, 206);
     assert.equal(await partial.text(), "PK");
     assert.equal((await get(links[0] + "x")).status, 403);
+  });
+  await t.test("R2 ranges and Drive mirror require full, active licenses", async (t) => {
+    const { config } = await import("../src/config.js");
+    const { remoteLink } = await import("../src/utils/remoteEditions.js");
+    assert.throws(() => remoteLink("https://drive.google.com.example.org/file/d/123", "drive"));
+    assert.throws(() => remoteLink("https://pub-123.r2.dev.example.org/demo.zip", "r2"));
+    assert.throws(() => remoteLink("https://pub-123.r2.dev/demo.zip?auth=hidden", "r2"));
+    assert.equal((await post("customer-login", creds)).driveAvailable, false);
+    config.currentDrive = remoteLink("https://drive.google.com/file/d/demo/view", "drive");
+    config.legacyR2 = remoteLink("https://pub-123.r2.dev/demo.zip", "r2");
+    const signed = await post("customer-login", creds);
+    assert.equal(signed.driveAvailable, true);
+    assert.doesNotMatch(JSON.stringify(signed), /drive\.google|r2\.dev/);
+    await post("customer-download/drive", { ...creds, email: buyer.email }, 403);
+    assert.equal((await post("customer-download/drive", creds)).driveUrl, config.currentDrive.href);
+    let calls = 0;
+    t.mock.method(globalThis, "fetch", async (url, options) => {
+      calls++;
+      assert.equal(url.href, config.legacyR2.href);
+      assert.equal(options.redirect, "error");
+      assert.equal(options.headers.range, "bytes=0-1");
+      assert.equal(options.headers.authorization, undefined);
+      if (calls === 2) return Response.json({ error: "internal" }, { status: 403 });
+      return new Response(Buffer.from("PK"), {
+        status: 206, headers: { "Content-Range": "bytes 0-1/7000000", "Set-Cookie": "secret" },
+      });
+    });
+    const { downloadUrl } = await post("customer-download/legacy", creds);
+    const headers = { Range: "bytes=0-1" };
+    assert.equal((await get(downloadUrl + "a", headers)).status, 403);
+    const result = await get(downloadUrl, headers);
+    assert.equal(result.status, 206);
+    assert.equal(await result.text(), "PK");
+    assert.equal(result.headers.get("content-range"), "bytes 0-1/7000000");
+    assert.equal(result.headers.get("set-cookie"), null);
+    assert.match(result.headers.get("content-disposition"), /2019-2022/);
+    assert.equal((await get(downloadUrl, headers)).status, 503);
+    db.prepare("UPDATE licenses SET status='blocked'").run();
+    assert.equal((await get(downloadUrl, headers)).status, 403);
+    await post("customer-download/drive", creds, 403);
+    assert.equal(calls, 2);
+    db.prepare("UPDATE licenses SET status='inactive'").run();
+    config.currentDrive = config.legacyR2 = null;
   });
   await t.test("full key required, fresh download, update and revocation", async () => {
     await post("customer-login", { email: gift.email, keyLast4: key.slice(-4) }, 400);

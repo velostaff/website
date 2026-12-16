@@ -869,3 +869,22 @@ html:has(dialog[open]) #concierge,
 .local-google-help a:hover {
   background: #9992;
 }
+
+:is(#chatGate #chatGoogle, #signGoogle) a.google-store-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid #d9d9de;
+  color: #161618;
+  font-size: 14px;
+  font-weight: 550;
+  text-decoration: none;
+  transition: background 180ms ease;
+}
+:is(#chatGate #chatGoogle, #signGoogle) a.google-store-link:hover {
+  background: #f0f1f4;
+}

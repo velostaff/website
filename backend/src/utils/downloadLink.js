@@ -4,6 +4,7 @@ import path from "node:path";
 import { config } from "../config.js";
 import { db } from "../db/connection.js";
 import { findMongoLicenseByHash } from "../db/mongoBackup.js";
+import { streamLegacy } from "./remoteEditions.js";
 import { isExpired } from "./license.js";
 
 const digest = (token) => crypto.createHash("sha256").update(token).digest("hex");
@@ -63,6 +64,8 @@ export function editionPath(edition) {
     upload !== "./storage/extensions/keshav-with-velo.zip"
   ) {
     file = path.resolve(upload);
+  } else if (edition === "legacy" && config.legacyR2) {
+    return config.legacyR2;
   }
   if (!/\.zip$/i.test(file)) return null;
   try {
@@ -79,5 +82,7 @@ export function sendEdition(res, edition = "current") {
   const file = editionPath(edition);
   if (!file) return res.status(503).send("Download unavailable. Please contact support.");
   const years = edition === "legacy" ? "2019-2022" : "2023-2027";
-  return res.download(file, "Keshav-400X-AE-" + years + ".zip", { cacheControl: false });
+  const name = "Keshav-400X-AE-" + years + ".zip";
+  if (file instanceof URL) return streamLegacy(res, file, name);
+  return res.download(file, name, { cacheControl: false });
 }

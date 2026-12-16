@@ -277,8 +277,14 @@
     if (member || target.dataset.rendered) return;
     target.dataset.rendered = "true";
     try {
-      if (location.hostname === "www.keshavwithvelo.in") {
+      // Google authorizes fixed origins. Keep the destination on the store, without
+      // forwarding form values, credentials or session tokens from a preview.
+      if (
+        location.hostname === "www.keshavwithvelo.in" ||
+        /^[a-f0-9]{8}\.keshavwithvelo\.pages\.dev$/.test(location.hostname)
+      ) {
         const link = el("a", "Sign in with Google on keshavwithvelo.in");
+        link.className = "google-store-link";
         link.href = "https://keshavwithvelo.in/" + (target === chatGoogle ? "#support-chat" : "#account");
         target.replaceChildren(link);
         return;

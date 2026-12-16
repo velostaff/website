@@ -8,7 +8,7 @@
     "node": "22.x"
   },
   "scripts": {
-    "test": "node --test test/store.test.js test/community.test.js test/local-admin.test.js test/replacements.test.js",
+    "test": "node --test test/store.test.js test/community.test.js test/local-admin.test.js test/replacements.test.js test/origins.test.js",
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "init-db": "node src/db/init.js",
