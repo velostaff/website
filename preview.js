@@ -510,7 +510,7 @@
   const pages = /^(?:www\.)?keshavwithvelo\.in$|^(?:[a-f0-9]{8}\.)?keshavwithvelo\.pages\.dev$/.test(location.hostname);
   for (const player of [reel, full]) {
     // The approved master exceeds the file limit on Pages. Both encodes have the same chapter times.
-    if (pages) player.src = "assets/velo-web.mp4?v=1";
+    if (pages) player.src = "assets/velo-web.mp4?v=2";
     player.querySelector("track").src = source;
   }
   let inView = false,

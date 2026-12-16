@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 const root = path.dirname(fileURLToPath(import.meta.url));
 const files = new Set([
   "index.html",
+  "404.html",
   "admin/index.html",
   "admin/admin.css",
   "admin/admin.js",
@@ -121,6 +122,9 @@ for (const name of files) checkPublicFile(name, source(name));
 const dist = path.join(root, "dist");
 const invoked = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (invoked && process.argv.includes("--build")) {
+  // Pages checks out the repository into a fresh workspace. Never publish the repo root.
+  const pages = process.argv.includes("--pages") || process.env.CF_PAGES === "1";
+  if (pages) files.delete("assets/velo-400x.mp4");
   fs.mkdirSync(dist, { recursive: true });
   if (fs.lstatSync(dist).isSymbolicLink()) throw Error("dist must be a local directory");
   for (const entry of fs.readdirSync(dist, { recursive: true, withFileTypes: true })) {
@@ -133,9 +137,14 @@ if (invoked && process.argv.includes("--build")) {
     }
   }
   for (const name of files) {
+    if (pages && fs.statSync(source(name)).size > 24 * 1024 * 1024)
+      throw Error("Public file exceeds the storefront upload budget: " + name);
     const target = path.join(dist, name);
     fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.copyFileSync(source(name), target);
+    if (pages && name === "index.html") {
+      const markup = fs.readFileSync(source(name), "utf8");
+      fs.writeFileSync(target, markup.replaceAll("assets/velo-400x.mp4?v=studio7", "assets/velo-web.mp4?v=2"));
+    } else fs.copyFileSync(source(name), target);
     checkPublicFile(name, target);
   }
   console.log("Built " + files.size + " public files in dist/");

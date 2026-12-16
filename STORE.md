@@ -6,6 +6,10 @@ Run `node store.mjs` in the project root and visit http://127.0.0.1:8080/. This 
 
 Use Node 22 for the API. In `backend/`, install with `npm ci` and run `npm start`. Keep its working directory at `backend/`. Run `npm test` there to exercise a test database with fake files, payment capture and email delivery. The tests do not contact Razorpay or email customers.
 
+## Cloudflare Pages
+
+Use `node store.mjs --build --pages` as the complete Build command and `dist` as Build output from the repository root. This publishes the allowlist, including the smaller demo, and includes an error page so missing files return HTTP 404. Avoid broad copy commands that publish extension sources or internal scripts. Confirm both the store and admin load, test a video range request and check the release log for the approved file count. Review previous public deployments separately.
+
 ## Publish safely
 
 1. Run `node store.mjs --build` from the project root. Publish **only the contents of dist/** to a clean static document root. This includes the existing admin frontends and merchant association file. A generic static server pointed at the repository could expose the extension and API internals. The root Apache rules are a backup only when overrides and rewriting are enabled.
@@ -48,7 +52,7 @@ Open `/admin/` on the storefront or API. The storefront also serves `/admin.html
 
 ## Film and demo sources
 
-The 400X walkthrough runs 3 min 38 sec at 1920 × 1080 and 30 fps, with English narration, music and selected sounds from the installed library. Both players use the same H.264/AAC MP4 and optional English captions. Cloudflare Pages uses the smaller 1080p encode in assets/velo-web.mp4. When replacing the master, regenerate the web encode with two-pass H.264 at 812 kbit/s, mono AAC at 96 kbit/s, faststart and unchanged timing. Check the output stays below 25 MiB. The WebVTT data lives in the page for offline viewing. A separate copy is available in `studio/velo-en.vtt`. Chapter times are in `motion.js`.
+The 400X walkthrough runs 3 min 38 sec at 1920 × 1080 and 30 fps, with English narration, music and selected sounds from the installed library. Both players use the same H.264/AAC MP4 and optional English captions. Cloudflare Pages uses the smaller 1080p encode in assets/velo-web.mp4. When replacing the master, regenerate the web encode with two-pass H.264 at 812 kbit/s, mono AAC at 88 kbit/s, faststart and unchanged timing. Check the output stays below 24 MiB. The WebVTT data lives in the page for offline viewing. A separate copy is available in `studio/velo-en.vtt`. Chapter times are in `motion.js`.
 
 The film combines screen captures from an isolated AE 2020 composition, captured states from the installed legacy panel and animated demonstrations. CEP captures use a read-only browser host. The Auto transcript is a sample. The downloader demonstration fetches the existing local demo clip and stages progress states for readability. The production plugin handles real transcription and media processing. Only the finished film, public UI samples and display data are included in the site.
 
