@@ -39,41 +39,23 @@ Open admin dashboard:
 http://localhost:4000/admin
 ```
 
+The local preview and the live admin use separate databases. For a new development database without ADMIN_EMAIL or ADMIN_PASSWORD, open the local dashboard directly or set up local sign-in once. Creating that account disables the preview shortcut. Keep the same DATABASE_PATH between restarts. Without JWT_SECRET, local sessions expire when the API restarts.
+
 ## Production Notes
 
 - Put the backend behind HTTPS using Nginx, Caddy, Cloudflare, Render, Railway, Fly.io, or a VPS reverse proxy.
 - Replace SQLite with Postgres for higher scale. The schema is intentionally simple and portable.
 - Never expose `JWT_SECRET`, `LICENSE_HASH_SECRET`, payment secrets, or SMTP credentials to frontend code.
 - Set strong `ADMIN_PASSWORD` and rotate it after first deploy.
-- Upload your real extension ZIP to `EXTENSION_ZIP_PATH`.
-- Configure Stripe/Razorpay webhooks to call backend webhook URLs.
+- Follow the [store deployment guide](../STORE.md) for private ZIP storage, email and payment setup.
 
-## Core API
+## Store API
 
-### POST `/api/purchase`
-
-Confirms payment, creates user, generates license, sends email.
-
-```json
-{
-  "name": "Customer Name",
-  "email": "customer@gmail.com",
-  "productId": "keshav-with-velo",
-  "paymentProvider": "manual",
-  "paymentId": "dev-payment-123",
-  "licenseType": "standard"
-}
-```
-
-Returns:
-
-```json
-{
-  "status": "success",
-  "licenseKey": "XXXX-XXXX-XXXX-XXXX",
-  "downloadUrl": "http://localhost:4000/api/download"
-}
-```
+- `POST /api/checkout/quote` validates the selected region and coupon.
+- `POST /api/razorpay/order` creates an order with buyer details and an optional gift recipient.
+- `POST /api/purchase` verifies the captured payment against the order. The license and private download links go to the activation email. The response contains delivery status only.
+- `POST /api/customer-login` and `POST /api/customer-download/:edition` require the email and full license key. Editions are `legacy` and `current`.
+- `GET /api/download-link` verifies the expiring token and license, then streams the chosen ZIP.
 
 ### POST `/api/activate`
 
@@ -127,7 +109,7 @@ POST /api/admin/login
 ```json
 {
   "email": "admin@example.com",
-  "password": "change-this-admin-password"
+  "password": "<your configured admin password>"
 }
 ```
 
@@ -148,6 +130,8 @@ Admin routes:
 - `POST /api/admin/manual-license`
 - `GET /api/admin/versions`
 - `POST /api/admin/versions`
+- `POST /api/admin/versions/upload?edition=legacy&version=1.2.0&isActive=true` accepts a raw ZIP body. Use `current` for the newer edition.
+- `GET /api/admin/overview`, `GET /api/admin/reviews` and `GET /api/admin/campaigns` show setup, review moderation and subscriber information. Follow the [store guide](../STORE.md) for Google sign-in, optional AI, release mail and Razorpay recovery.
 
 ## Extension Integration
 

@@ -1,0 +1,6 @@
+# Defence for legacy Apache installations only. Publish dist/ as the document root.
+Options -Indexes
+RewriteEngine On
+RewriteRule ^(?:studio|site\x20original\x20extension|extension|MAIN-KESHAVWITHVELO-EXTENSION|backend|storage|node_modules|\.git)(?:/|$) - [F,L,NC]
+RewriteRule (?:^|/)\.(?!well-known(?:/|$)) - [F,L]
+RewriteRule \.(?:zip|jsx|jsxbin|ffx|sqlite|sqlite-wal|sqlite-shm|md|mjs|log|bak|env|uploading)$ - [F,L,NC]

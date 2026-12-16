@@ -8,6 +8,7 @@
     "node": "22.x"
   },
   "scripts": {
+    "test": "node --test test/store.test.js test/community.test.js test/local-admin.test.js test/replacements.test.js",
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "init-db": "node src/db/init.js",
@@ -21,6 +22,7 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",
+    "google-auth-library": "^10.9.1",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
     "mongodb": "^6.18.0",

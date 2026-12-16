@@ -1,1225 +1,634 @@
-const API_BASE_URL = window.LICENSING_API_BASE_URL || "https://api.keshavwithvelo.in";
-const REDUCE_LIVE_MOTION = true;
-const ENABLE_CURSOR_MOTION = true;
-const ENABLE_SLOW_ORBIT = true;
-const cursor = document.getElementById("cursorEcho");
-let lastEcho = 0;
-let lastFrameEcho = 0;
-const pointerTarget = {
-    x: window.innerWidth / 2,
-    y: window.innerHeight / 2
-};
-const pointerCurrent = {
-    x: pointerTarget.x,
-    y: pointerTarget.y
-};
-function setMaintenanceGate(isActive, message) {
-    const existing = document.getElementById("kwvMaintenanceGate");
-    if (!isActive) {
-        if (existing) existing.remove();
-        document.body.classList.remove("kwv-maintenance-active");
-        return;
-    }
-
-    const gate = existing || document.createElement("div");
-    gate.id = "kwvMaintenanceGate";
-    gate.setAttribute("role", "dialog");
-    gate.setAttribute("aria-modal", "true");
-    gate.setAttribute("aria-labelledby", "kwvMaintenanceTitle");
-    const safeMessage = String(message || "Website under maintenance. We are currently facing issues with our payment gateway and backend. After this is solved, we will update the website.")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    gate.innerHTML = `
-        <div class="kwv-maintenance-card">
-            <div class="kwv-maintenance-mark">KV</div>
-            <p class="kwv-maintenance-eyebrow">Scheduled maintenance</p>
-            <h1 id="kwvMaintenanceTitle">We'll be back shortly.</h1>
-            <p>${safeMessage}</p>
-            <div class="kwv-maintenance-actions">
-                <a href="https://discord.gg/Yx5VaqPtFq" target="_blank" rel="noopener">Join Discord</a>
-                <a href="mailto:keshavwithvelo@gmail.com">Contact support</a>
-            </div>
-        </div>
-    `;
-
-    if (!existing) document.body.appendChild(gate);
-    document.body.classList.add("kwv-maintenance-active");
-    document.documentElement.classList.remove("kwv-maintenance-checking");
-}
-
-async function initMaintenanceGate() {
-    if (window.__KWV_MAINTENANCE_INITIAL__ && window.__KWV_MAINTENANCE_INITIAL__.checked) {
-        setMaintenanceGate(window.__KWV_MAINTENANCE_INITIAL__.isActive, window.__KWV_MAINTENANCE_INITIAL__.message);
-        document.documentElement.classList.remove("kwv-maintenance-checking");
-        return;
-    }
-
-    try {
-        const response = await fetch(`${API_BASE_URL}/api/site-settings/maintenance`, {
-            headers: { Accept: "application/json" },
-            cache: "no-store"
-        });
-        if (!response.ok) return;
-        const data = await response.json();
-        setMaintenanceGate(data.isActive, data.message);
-    } catch (error) {
-        setMaintenanceGate(false);
-    }
-    document.documentElement.classList.remove("kwv-maintenance-checking");
-}
-
-initMaintenanceGate();
-
-function updateScrollMotion() {
-    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-    const progress = Math.min(1, Math.max(0, window.scrollY / max));
-    document.body.style.setProperty("--scroll-progress", progress.toFixed(4));
-    const pct = document.getElementById("scrollPercent");
-    if (pct) pct.textContent = `${Math.round(progress * 100)}%`;
-}
-
-updateScrollMotion();
-window.addEventListener("scroll", updateScrollMotion, { passive: true });
-window.addEventListener("resize", updateScrollMotion);
-
-function updateShowcaseMotion(clientX, clientY) {
-    if (REDUCE_LIVE_MOTION) {
-        document.body.style.setProperty("--showcase-shift", "0");
-        return;
-    }
-
-    const showcase = document.querySelector(".panel-showcase");
-    if (!showcase) return;
-
-    const rect = showcase.getBoundingClientRect();
-    const inside =
-        clientX >= rect.left &&
-        clientX <= rect.right &&
-        clientY >= rect.top &&
-        clientY <= rect.bottom;
-
-    if (!inside) {
-        document.body.style.setProperty("--showcase-shift", "0");
-        return;
-    }
-
-    const shift = ((clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
-    document.body.style.setProperty("--showcase-shift", shift.toFixed(3));
-}
-
-function addEchoDot(clientX, clientY, targetDocument = document) {
-    if (!ENABLE_CURSOR_MOTION) return;
-
-    const now = performance.now();
-    if (now - lastEcho > 52) {
-        lastEcho = now;
-        const dot = targetDocument.createElement("span");
-        dot.className = "echo-dot";
-        dot.style.left = `${clientX}px`;
-        dot.style.top = `${clientY}px`;
-        targetDocument.body.appendChild(dot);
-        setTimeout(() => dot.remove(), 700);
-    }
-}
-
-function addFrameEchoDot(frameDocument, clientX, clientY) {
-    if (REDUCE_LIVE_MOTION) return;
-
-    const now = performance.now();
-    if (now - lastFrameEcho <= 24) return;
-
-    lastFrameEcho = now;
-    const dot = frameDocument.createElement("span");
-    dot.style.cssText = `
-        position: fixed;
-        left: ${clientX}px;
-        top: ${clientY}px;
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: radial-gradient(circle, rgba(255,255,255,0.94), rgba(255,21,21,0.78) 42%, transparent 76%);
-        box-shadow: 0 0 14px rgba(255,21,21,0.75), 0 0 30px rgba(255,21,21,0.34), 0 0 42px rgba(31,199,255,0.18);
-        pointer-events: none;
-        transform: translate3d(-50%, -50%, 0);
-        animation: frameEchoFade 0.62s cubic-bezier(.2,.8,.2,1) forwards;
-        z-index: 2147483647;
-        mix-blend-mode: screen;
-    `;
-
-    if (!frameDocument.getElementById("frameEchoStyle")) {
-        const style = frameDocument.createElement("style");
-        style.id = "frameEchoStyle";
-        style.textContent = `
-            * { cursor: none !important; }
-            #frameCursorEcho {
-                position: fixed;
-                left: 0;
-                top: 0;
-                width: 20px;
-                height: 20px;
-                border: 1px solid rgba(255,255,255,0.7);
-                border-radius: 50%;
-                background:
-                    radial-gradient(circle, rgba(255,255,255,0.95) 0 12%, rgba(255,21,21,0.98) 13% 24%, transparent 25%),
-                    radial-gradient(circle, rgba(255,21,21,0.18), transparent 68%);
-                box-shadow: 0 0 14px rgba(255,21,21,0.88), 0 0 30px rgba(255,21,21,0.42), 0 0 46px rgba(31,199,255,0.22);
-                pointer-events: none;
-                transform: translate3d(-50%, -50%, 0);
-                opacity: 0;
-                z-index: 2147483647;
-                mix-blend-mode: screen;
-            }
-            #frameCursorEcho::before {
-                content: "";
-                position: absolute;
-                inset: -6px;
-                border: 1px solid rgba(255,21,21,0.28);
-                border-radius: 50%;
-            }
-            #frameCursorEcho::after {
-                content: "";
-                position: absolute;
-                inset: 6px;
-                border-radius: 50%;
-                background: rgba(255,255,255,0.86);
-                box-shadow: 0 0 12px rgba(255,21,21,0.9);
-            }
-            @keyframes frameEchoFade {
-                to {
-                    opacity: 0;
-                    transform: translate3d(-50%, -50%, 0) scale(3.6);
-                }
-            }
-        `;
-        frameDocument.head.appendChild(style);
-    }
-
-    frameDocument.body.appendChild(dot);
-    setTimeout(() => dot.remove(), 700);
-}
-
-function ensureFrameCursor(frameDocument) {
-    if (!frameDocument.getElementById("frameCursorStyle")) {
-        const style = frameDocument.createElement("style");
-        style.id = "frameCursorStyle";
-        style.textContent = `
-            #frameCursorEcho {
-                position: fixed;
-                left: 0;
-                top: 0;
-                width: 18px;
-                height: 18px;
-                border: 1px solid rgba(255,255,255,0.7);
-                border-radius: 50%;
-                background:
-                    radial-gradient(circle, rgba(255,255,255,0.95) 0 12%, rgba(255,21,21,0.98) 13% 24%, transparent 25%),
-                    radial-gradient(circle, rgba(255,21,21,0.18), transparent 68%);
-                box-shadow: 0 0 12px rgba(255,21,21,0.82), 0 0 24px rgba(255,21,21,0.34);
-                pointer-events: none;
-                transform: translate3d(-50%, -50%, 0);
-                opacity: 0;
-                z-index: 2147483647;
-                mix-blend-mode: screen;
-            }
-            #frameCursorEcho::before {
-                content: "";
-                position: absolute;
-                inset: -5px;
-                border: 1px solid rgba(255,21,21,0.26);
-                border-radius: 50%;
-            }
-            #frameCursorEcho::after {
-                content: "";
-                position: absolute;
-                inset: 6px;
-                border-radius: 50%;
-                background: rgba(255,255,255,0.86);
-                box-shadow: 0 0 10px rgba(255,21,21,0.9);
-            }
-        `;
-        frameDocument.head.appendChild(style);
-    }
-
-    let frameCursor = frameDocument.getElementById("frameCursorEcho");
-    if (!frameCursor) {
-        frameCursor = frameDocument.createElement("div");
-        frameCursor.id = "frameCursorEcho";
-        frameDocument.body.appendChild(frameCursor);
-    }
-    return frameCursor;
-}
-
-function handlePointerMove(clientX, clientY, isInteractive = false, shouldAddEcho = true) {
-    pointerTarget.x = clientX;
-    pointerTarget.y = clientY;
-    if (cursor && ENABLE_CURSOR_MOTION) {
-        cursor.style.opacity = "1";
-        cursor.classList.toggle("active", isInteractive);
-    }
-    document.body.style.setProperty("--mouse-x", `${clientX}px`);
-    document.body.style.setProperty("--mouse-y", `${clientY}px`);
-    document.body.style.setProperty("--mouse-drift-x", REDUCE_LIVE_MOTION ? "0px" : `${((window.innerWidth / 2 - clientX) / 36).toFixed(2)}px`);
-    document.body.style.setProperty("--mouse-drift-y", REDUCE_LIVE_MOTION ? "0px" : `${((window.innerHeight / 2 - clientY) / 36).toFixed(2)}px`);
-    updateShowcaseMotion(clientX, clientY);
-    if (shouldAddEcho) addEchoDot(clientX, clientY);
-}
-
-function hideParentFrameCursor() {
-    if (!cursor) return;
-    cursor.classList.add("in-frame");
-    cursor.classList.remove("active");
-    cursor.style.opacity = "0";
-    document.querySelectorAll(".echo-dot").forEach((dot) => dot.remove());
-}
-
-function animateCursor() {
-    if (!cursor || !ENABLE_CURSOR_MOTION) return;
-
-    pointerCurrent.x += (pointerTarget.x - pointerCurrent.x) * 0.18;
-    pointerCurrent.y += (pointerTarget.y - pointerCurrent.y) * 0.18;
-    cursor.style.transform = `translate3d(${pointerCurrent.x}px, ${pointerCurrent.y}px, 0) translate(-50%, -50%)`;
-    document.body.style.setProperty("--smooth-mouse-x", `${pointerCurrent.x.toFixed(1)}px`);
-    document.body.style.setProperty("--smooth-mouse-y", `${pointerCurrent.y.toFixed(1)}px`);
-    requestAnimationFrame(animateCursor);
-}
-
-animateCursor();
-
-function animateCounters() {
-    const counters = [...document.querySelectorAll("[data-count-to]")];
-    if (!counters.length) return;
-
-    const runCounter = (counter) => {
-        if (counter.dataset.counted === "true") return;
-        counter.dataset.counted = "true";
-        const target = Number(counter.dataset.countTo || 0);
-        const start = performance.now();
-        const duration = 1100;
-
-        const tick = (now) => {
-            const progress = Math.min(1, (now - start) / duration);
-            const eased = 1 - Math.pow(1 - progress, 3);
-            counter.textContent = String(Math.round(target * eased));
-            if (progress < 1) requestAnimationFrame(tick);
-        };
-
-        requestAnimationFrame(tick);
-    };
-
-    if (!("IntersectionObserver" in window)) {
-        counters.forEach(runCounter);
-        return;
-    }
-
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-                runCounter(entry.target);
-                observer.unobserve(entry.target);
-            }
-        });
-    }, { threshold: 0.35 });
-
-    counters.forEach((counter) => observer.observe(counter));
-}
-
-animateCounters();
-
-function getYoutubeId(value) {
-    const raw = String(value || "").trim();
-    if (!raw) return "";
-
-    if (/^[a-zA-Z0-9_-]{11}$/.test(raw)) return raw;
-
-    try {
-        const url = new URL(raw);
-        if (url.searchParams.has("v")) return url.searchParams.get("v");
-
-        const parts = url.pathname.split("/").filter(Boolean);
-        const embedIndex = parts.indexOf("embed");
-        const shortsIndex = parts.indexOf("shorts");
-
-        if (embedIndex >= 0 && parts[embedIndex + 1]) return parts[embedIndex + 1];
-        if (shortsIndex >= 0 && parts[shortsIndex + 1]) return parts[shortsIndex + 1];
-        if (url.hostname.includes("youtu.be") && parts[0]) return parts[0];
-    } catch (error) {
-        return "";
-    }
-
-    return "";
-}
-
-function setTutorialVideo(url) {
-    const video = document.querySelector(".tutorial-video");
-    const frame = document.getElementById("tutorialFrame");
-    const watchLink = document.getElementById("tutorialWatchLink");
-    if (!video || !frame || !watchLink) return;
-
-    const videoId = getYoutubeId(url);
-
-    if (!videoId) {
-        video.classList.add("is-empty");
-        frame.removeAttribute("src");
-        watchLink.setAttribute("aria-disabled", "true");
-        watchLink.href = "#";
-        return;
-    }
-
-    const watchUrl = `https://www.youtube.com/watch?v=${videoId}`;
-    video.classList.remove("is-empty");
-    frame.src = `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1`;
-    watchLink.href = watchUrl;
-    watchLink.setAttribute("aria-disabled", "false");
-}
-
-async function initTutorialVideo() {
-    const video = document.querySelector(".tutorial-video");
-    if (!video) return;
-
-    let url = video.dataset.youtubeUrl || "";
-
-    try {
-        const response = await fetch(`${API_BASE_URL}/api/site-settings/tutorial`, {
-            headers: { Accept: "application/json" }
-        });
-        if (response.ok) {
-            const data = await response.json();
-            url = data.youtubeUrl || url;
-        }
-    } catch (error) {
-        // Keep the built-in placeholder if the API is unavailable.
-    }
-
-    setTutorialVideo(url);
-}
-
-initTutorialVideo();
-
-function setOfferTicker(text, isActive = true) {
-    const ticker = document.getElementById("offerTicker");
-    const track = document.getElementById("offerTickerTrack");
-    const message = String(text || "").trim();
-    if (!ticker || !track) return;
-
-    if (!message || !isActive) {
-        ticker.classList.remove("active");
-        ticker.setAttribute("aria-hidden", "true");
-        track.textContent = "";
-        return;
-    }
-
-    track.textContent = "";
-    for (let i = 0; i < 8; i += 1) {
-        const item = document.createElement("span");
-        item.textContent = message;
-        track.append(item);
-    }
-    ticker.classList.add("active");
-    ticker.setAttribute("aria-hidden", "false");
-}
-
-async function initOfferTicker() {
-    try {
-        const response = await fetch(`${API_BASE_URL}/api/site-settings/offer-banner`, {
-            headers: { Accept: "application/json" }
-        });
-        if (!response.ok) return;
-        const data = await response.json();
-        setOfferTicker(data.text, data.isActive);
-    } catch (error) {
-        setOfferTicker("");
-    }
-}
-
-initOfferTicker();
-
-let promoCountdownTimer = null;
-
-function fallbackPromoEndsAt() {
-    const storageKey = "kwvPromoFallbackEndsAt";
-    const existing = localStorage.getItem(storageKey);
-    if (existing && !Number.isNaN(new Date(existing).getTime()) && new Date(existing).getTime() > Date.now()) {
-        return existing;
-    }
-
-    const next = new Date(Date.now() + 40 * 60 * 60 * 1000).toISOString();
-    localStorage.setItem(storageKey, next);
-    return next;
-}
-
-
-function setCountdownDigitMarkup(node, value) {
-    node.innerHTML = `<span class="promo-digit-current">${value}</span><span class="promo-digit-next" aria-hidden="true">${value}</span>`;
-}
-
-function flipCountdownNumber(node, value) {
-    if (!node) return;
-    if (!node.dataset.ready) {
-        setCountdownDigitMarkup(node, value);
-        node.dataset.value = value;
-        node.dataset.ready = "1";
-        return;
-    }
-
-    if (node.dataset.value === value) return;
-    const current = node.querySelector(".promo-digit-current");
-    const next = node.querySelector(".promo-digit-next");
-    if (!current || !next) {
-        setCountdownDigitMarkup(node, value);
-        node.dataset.value = value;
-        return;
-    }
-
-    next.textContent = value;
-    node.dataset.value = value;
-    node.classList.remove("is-flipping");
-    void node.offsetWidth;
-    node.classList.add("is-flipping");
-
-    window.setTimeout(() => {
-        current.textContent = value;
-        node.classList.remove("is-flipping");
-    }, 430);
-}
-
-function setPromoCountdown({ isActive = true, endsAt = "", badge = "40H Promo Active" } = {}) {
-    const card = document.getElementById("promoCountdown");
-    const badgeNode = document.getElementById("promoCountdownBadge");
-    const hoursNode = document.getElementById("promoHours");
-    const minutesNode = document.getElementById("promoMinutes");
-    const secondsNode = document.getElementById("promoSeconds");
-    if (!card || !hoursNode || !minutesNode || !secondsNode) return;
-
-    const endDate = new Date(endsAt || fallbackPromoEndsAt());
-    if (!isActive || Number.isNaN(endDate.getTime())) {
-        card.classList.add("is-hidden");
-        return;
-    }
-
-    if (badgeNode) badgeNode.textContent = badge || "40H Promo Active";
-
-    function render() {
-        const remaining = Math.max(0, endDate.getTime() - Date.now());
-        if (remaining <= 0) {
-            card.classList.add("is-hidden");
-            window.clearInterval(promoCountdownTimer);
-            return;
-        }
-
-        const totalSeconds = Math.floor(remaining / 1000);
-        const hours = Math.floor(totalSeconds / 3600);
-        const minutes = Math.floor((totalSeconds % 3600) / 60);
-        const seconds = totalSeconds % 60;
-
-        flipCountdownNumber(hoursNode, String(hours).padStart(2, "0"));
-        flipCountdownNumber(minutesNode, String(minutes).padStart(2, "0"));
-        flipCountdownNumber(secondsNode, String(seconds).padStart(2, "0"));
-        card.classList.remove("is-hidden");
-    }
-
-    window.clearInterval(promoCountdownTimer);
-    render();
-    promoCountdownTimer = window.setInterval(render, 1000);
-}
-
-async function initPromoCountdown() {
-    setPromoCountdown();
-
-    try {
-        const response = await fetch(`${API_BASE_URL}/api/site-settings/promo-timer`, {
-            headers: { Accept: "application/json" }
-        });
-        if (!response.ok) return;
-        const data = await response.json();
-        setPromoCountdown(data);
-    } catch (error) {
-        // Keep local 40-hour fallback if the settings API is unavailable.
-    }
-}
-
-initPromoCountdown();
-
-function animateFeatureOrbit() {
-    const orbit = document.querySelector(".feature-orbit");
-    const cards = [...document.querySelectorAll(".orbit-card")];
-
-    if (orbit && cards.length) {
-        const rect = orbit.getBoundingClientRect();
-        const mobile = window.innerWidth <= 980;
-
-        if (mobile) {
-            cards.forEach((card) => {
-                card.style.transform = "";
-            });
-        } else {
-            const radiusX = Math.min(rect.width * 0.47, 620);
-            const radiusY = Math.min(rect.height * 0.45, 600);
-            const time = ENABLE_SLOW_ORBIT ? performance.now() / 1000 : 0;
-            const speed = 0.012;
-
-            cards.forEach((card, index) => {
-                const angle = (index / cards.length) * Math.PI * 2 + time * speed;
-                const x = Math.cos(angle) * radiusX;
-                const y = Math.sin(angle) * radiusY;
-
-                const depth = (Math.sin(angle) + 1) / 2;
-                card.style.transform = `translate(-50%, -50%) translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
-                card.style.opacity = (0.72 + depth * 0.28).toFixed(2);
-                card.style.zIndex = String(2 + Math.round(depth * 6));
-            });
-        }
-    }
-
-    if (ENABLE_SLOW_ORBIT && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        requestAnimationFrame(animateFeatureOrbit);
-    }
-}
-
-animateFeatureOrbit();
-
-document.addEventListener("pointermove", (event) => {
-    if (cursor) cursor.classList.remove("in-frame");
-    const frameArea = event.target.closest(".extension-frame-shell, .floating-panel-shell, .real-extension-frame");
-    handlePointerMove(
-        event.clientX,
-        event.clientY,
-        Boolean(event.target.closest("button, a, .extension-frame-shell, .floating-panel-shell")),
-        !frameArea
-    );
-});
-
-document.addEventListener("pointerleave", () => {
-    if (cursor) cursor.style.opacity = "0";
-    document.body.style.setProperty("--showcase-shift", "0");
-});
-
-function wireFramePointerEcho(frame) {
-    const attach = () => {
-        try {
-            const frameDocument = frame.contentDocument;
-            if (!frameDocument || frame.dataset.echoWired === "true") return;
-            frame.dataset.echoWired = "true";
-            if (!frameDocument.getElementById("frameCursorHideStyle")) {
-                const hideCursorStyle = frameDocument.createElement("style");
-                hideCursorStyle.id = "frameCursorHideStyle";
-                hideCursorStyle.textContent = "* { cursor: none !important; }";
-                frameDocument.head.appendChild(hideCursorStyle);
-            }
-
-            frameDocument.addEventListener("pointermove", (event) => {
-                const rect = frame.getBoundingClientRect();
-                handlePointerMove(rect.left + event.clientX, rect.top + event.clientY, true, false);
-                if (!cursor) return;
-                cursor.classList.add("in-frame");
-                const frameCursor = ensureFrameCursor(frameDocument);
-                frameCursor.style.opacity = "1";
-                frameCursor.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0) translate(-50%, -50%)`;
-                addFrameEchoDot(frameDocument, event.clientX, event.clientY);
-            });
-
-            frameDocument.addEventListener("pointerleave", () => {
-                const frameCursor = frameDocument.getElementById("frameCursorEcho");
-                if (frameCursor) frameCursor.style.opacity = "0";
-                cursor.classList.remove("in-frame");
-                cursor.classList.remove("active");
-            });
-        } catch (error) {
-            frame.addEventListener("pointerenter", () => cursor.classList.add("active"));
-            frame.addEventListener("pointerleave", () => {
-                cursor.classList.remove("active");
-                cursor.classList.remove("in-frame");
-            });
-        }
-    };
-
-    frame.addEventListener("pointerenter", hideParentFrameCursor);
-    frame.addEventListener("pointerover", hideParentFrameCursor);
-    frame.addEventListener("load", attach);
-    attach();
-}
-
-document.querySelectorAll(".real-extension-frame").forEach(wireFramePointerEcho);
-
-document.querySelectorAll(".extension-frame-shell, .floating-panel-shell").forEach((shell) => {
-    shell.addEventListener("pointerenter", (event) => {
-        if (event.target.querySelector(".real-extension-frame")) {
-            document.querySelectorAll(".echo-dot").forEach((dot) => dot.remove());
-        }
-    });
-});
-
-document.querySelectorAll("button, .primary-btn, .ghost-btn").forEach((control) => {
-    control.addEventListener("pointerdown", (event) => {
-        if (REDUCE_LIVE_MOTION) return;
-
-        const rect = control.getBoundingClientRect();
-        const ripple = document.createElement("span");
-        ripple.className = "button-ripple";
-        ripple.style.left = `${event.clientX - rect.left}px`;
-        ripple.style.top = `${event.clientY - rect.top}px`;
-        control.appendChild(ripple);
-        setTimeout(() => ripple.remove(), 650);
-    });
-});
-
-document.querySelectorAll("[data-scroll]").forEach((button) => {
-    button.addEventListener("click", () => {
-        const target = document.querySelector(button.dataset.scroll);
-        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-});
-
-const shell = document.getElementById("frameShell");
-const frameButtons = {
-    fitBtn: "",
-    wideBtn: "wide",
-    tallBtn: "tall"
-};
-
-Object.entries(frameButtons).forEach(([id, mode]) => {
-    const button = document.getElementById(id);
-    if (!button || !shell) return;
-    button.addEventListener("click", () => {
-        shell.classList.remove("wide", "tall");
-        if (mode) shell.classList.add(mode);
-        document.querySelectorAll(".frame-actions button").forEach((item) => item.classList.remove("active"));
-        button.classList.add("active");
-    });
-});
-
-document.getElementById("fitBtn")?.classList.add("active");
-
-const modal = document.getElementById("paymentModal");
-const modalTitle = document.getElementById("modalTitle");
-const checkoutChoice = document.getElementById("checkoutChoice");
-const checkoutDetails = document.getElementById("checkoutDetails");
-const checkoutForm = document.getElementById("checkoutForm");
-const checkoutStatus = document.getElementById("checkoutStatus");
-const checkoutPlanLabel = document.getElementById("checkoutPlanLabel");
-const checkoutPriceLabel = document.getElementById("checkoutPriceLabel");
-const checkoutDiscountLine = document.getElementById("checkoutDiscountLine");
-const checkoutButtonText = document.getElementById("checkoutButtonText");
-const checkoutCouponField = document.getElementById("checkoutCouponField");
-const checkoutCouponInput = document.getElementById("checkoutCoupon");
-const planOptionButtons = document.querySelectorAll("[data-select-plan]");
-let selectedPlan = "India Launch";
-let checkoutCouponsEnabled = true;
-
-const customerSessionKey = "kwvCustomerSession";
-const loginModal = document.getElementById("loginModal");
-const loginOpen = document.getElementById("loginOpen");
-const loginClose = document.getElementById("loginClose");
-const loginButtonText = document.getElementById("loginButtonText");
-const customerLoginForm = document.getElementById("customerLoginForm");
-const loginStatus = document.getElementById("loginStatus");
-const loginSubmitText = document.getElementById("loginSubmitText");
-const loginDashboard = document.getElementById("loginDashboard");
-const customerLogout = document.getElementById("customerLogout");
-const loginAccountEmail = document.getElementById("loginAccountEmail");
-const loginAccountHint = document.getElementById("loginAccountHint");
-const loginAccountStatus = document.getElementById("loginAccountStatus");
-const customerDownloadStatus = document.getElementById("customerDownloadStatus");
-const donateOpen = document.getElementById("donateOpen");
-const donateModal = document.getElementById("donateModal");
-const donateClose = document.getElementById("donateClose");
-const donateInlineButtons = document.querySelectorAll("[data-open-donate]");
-
-let planDetails = {
-    "India Launch": {
-        title: "India Launch checkout",
-        plan: "India Launch",
-        price: "₹99",
-        amount: 9900,
-        currency: "INR",
-        button: "Checkout"
-    },
-    International: {
-        title: "International checkout",
-        plan: "International",
-        price: "$2",
-        amount: 200,
-        currency: "USD",
-        button: "Checkout"
-    }
-};
-
-function sitePriceLabel(plan) {
-    if (!plan) return "";
-    if (plan.key === "India Launch" || plan.plan === "India Launch" || plan.title === "India Launch") return "₹99";
-    if (plan.key === "International" || plan.plan === "International" || plan.title === "International") return "$2";
-    return plan.price;
-}
-
-function updateDisplayedPrices() {
-    Object.entries(planDetails).forEach(([key, details]) => {
-        const price = document.querySelector(`[data-plan-price="${key}"]`);
-        const button = document.querySelector(`[data-plan-button="${key}"]`);
-        if (price) price.textContent = details.price;
-        if (button) button.textContent = `Buy for ${details.price}`;
-    });
-}
-
-function setCouponFieldEnabled(isEnabled) {
-    checkoutCouponsEnabled = isEnabled !== false;
-    if (!checkoutCouponField || !checkoutCouponInput) return;
-
-    checkoutCouponField.hidden = !checkoutCouponsEnabled;
-    checkoutCouponField.classList.toggle("is-disabled", !checkoutCouponsEnabled);
-    checkoutCouponInput.disabled = !checkoutCouponsEnabled;
-    checkoutCouponInput.required = false;
-    checkoutCouponInput.placeholder = checkoutCouponsEnabled ? "Optional" : "Coupons disabled";
-    if (!checkoutCouponsEnabled) checkoutCouponInput.value = "";
-}
-
-async function initCheckoutCouponSetting() {
-    setCouponFieldEnabled(true);
-
-    try {
-        const response = await fetch(`${API_BASE_URL}/api/site-settings/checkout-coupons`, {
-            headers: { Accept: "application/json" },
-            cache: "no-store"
-        });
-        if (!response.ok) return;
-        const data = await response.json();
-        setCouponFieldEnabled(data.isEnabled !== false);
-    } catch (error) {
-        // Keep coupon field visible if the settings API is unavailable.
-    }
-}
-
-function setSelectedPlan(planKey) {
-    selectedPlan = planKey;
-    const details = planDetails[selectedPlan] || planDetails["India Launch"];
-    modalTitle.textContent = details.title;
-    checkoutPlanLabel.textContent = details.plan;
-    checkoutPriceLabel.textContent = details.price;
-    setCheckoutDiscount("");
-    checkoutButtonText.textContent = details.button;
-    setCheckoutStatus("Choose India or International, then complete checkout.");
-    planOptionButtons.forEach((button) => {
-        const isActive = button.dataset.selectPlan === selectedPlan;
-        button.classList.toggle("active", isActive);
-        button.setAttribute("aria-pressed", isActive ? "true" : "false");
-    });
-}
-
-function showPlanChoice(preferredPlan = "India Launch") {
-    setSelectedPlan(preferredPlan);
-    checkoutChoice.hidden = false;
-    checkoutDetails.hidden = true;
-    checkoutForm.reset();
-}
-
-function showCheckoutDetails(planKey = "India Launch") {
-    setSelectedPlan(planKey);
-    checkoutChoice.hidden = true;
-    checkoutDetails.hidden = false;
-    requestAnimationFrame(() => document.getElementById("checkoutName")?.focus());
-}
-
-async function loadPricing() {
-    try {
-        const response = await fetch(`${API_BASE_URL}/api/pricing`);
-        if (!response.ok) return;
-        const data = await response.json();
-        (data.plans || []).forEach((plan) => {
-            const normalizedPrice = sitePriceLabel(plan);
-            planDetails[plan.key] = {
-                title: `${plan.title} checkout`,
-                plan: plan.title,
-                price: normalizedPrice || plan.price,
-                amount: plan.amount,
-                currency: plan.currency,
-                button: "Checkout"
-            };
-        });
-        updateDisplayedPrices();
-    } catch (error) {
-        // Keep static fallback prices if the backend is waking up.
-    }
-}
-
-function setCheckoutStatus(message, mode = "") {
-    checkoutStatus.className = `checkout-note${mode ? ` ${mode}` : ""}`;
-    checkoutStatus.textContent = message;
-}
-
-function setCheckoutDiscount(message = "") {
-    if (!checkoutDiscountLine) return;
-    checkoutDiscountLine.textContent = message;
-    checkoutDiscountLine.classList.toggle("hidden", !message);
-}
-
-function appendCheckoutLine(label, value) {
-    const line = document.createElement("span");
-    line.className = "checkout-note-line";
-    line.append(label);
-
-    if (value instanceof Node) {
-        line.append(value);
-    } else {
-        const strong = document.createElement("strong");
-        strong.textContent = value;
-        line.append(strong);
-    }
-
-    checkoutStatus.append(line);
-}
-
-function setCheckoutSuccess(data) {
-    checkoutStatus.className = "checkout-note success";
-    checkoutStatus.textContent = "";
-
-    const emailMessage = document.createElement("span");
-    if (data.emailDelivery?.sent) {
-        emailMessage.textContent = `Payment confirmed. Activation email and key sent to ${data.email}.`;
-    } else if (data.emailDelivery?.skipped) {
-        emailMessage.textContent = "Payment confirmed. Email delivery needs manual follow-up; contact support with your payment ID.";
-    } else {
-        emailMessage.textContent = "Payment confirmed. Email delivery failed; contact support with your payment ID.";
-    }
-    checkoutStatus.append(emailMessage);
-
-    if (data.downloadUrl) {
-        const downloadLink = document.createElement("a");
-        downloadLink.href = data.downloadUrl;
-        downloadLink.target = "_blank";
-        downloadLink.rel = "noopener";
-        downloadLink.textContent = "Download extension";
-        appendCheckoutLine("Download: ", downloadLink);
-    }
-}
-
-document.querySelectorAll("[data-open-payment]").forEach((button) => {
-    button.addEventListener("click", () => {
-        const plan = button.dataset.openPayment || "India Launch";
-        if (button.classList.contains("pricing-buy")) {
-            showCheckoutDetails(plan);
-        } else {
-            showPlanChoice(plan);
-        }
-        modal.classList.add("active");
-        modal.setAttribute("aria-hidden", "false");
-    });
-});
-
-planOptionButtons.forEach((button) => {
-    button.addEventListener("click", () => {
-        showCheckoutDetails(button.dataset.selectPlan || "India Launch");
-    });
-});
-
-function readCustomerSession() {
-    try {
-        return JSON.parse(localStorage.getItem(customerSessionKey) || "null");
-    } catch (error) {
-        return null;
-    }
-}
-
-function saveCustomerSession(customer, keyLast4 = "") {
-    localStorage.setItem(customerSessionKey, JSON.stringify({
-        ...customer,
-        keyLast4: keyLast4 || customer.keyLast4 || customer.licenseHint || "",
-        verifiedAt: new Date().toISOString()
-    }));
-}
-
-function clearCustomerSession() {
-    localStorage.removeItem(customerSessionKey);
-}
-
-function setLoginStatus(message, mode = "") {
-    if (!loginStatus) return;
-    loginStatus.className = `checkout-note${mode ? ` ${mode}` : ""}`;
-    loginStatus.textContent = message;
-}
-
-function setCustomerDownloadStatus(message, mode = "") {
-    if (!customerDownloadStatus) return;
-    customerDownloadStatus.className = `checkout-note${mode ? ` ${mode}` : ""}`;
-    customerDownloadStatus.textContent = message;
-    customerDownloadStatus.hidden = !message;
-}
-
-function renderCustomerSession(customer) {
-    const isLoggedIn = Boolean(customer?.email);
-    if (loginOpen) loginOpen.classList.toggle("is-logged-in", isLoggedIn);
-    if (loginButtonText) loginButtonText.textContent = isLoggedIn ? "Profile" : "Login";
-
-    if (customerLoginForm) customerLoginForm.hidden = isLoggedIn;
-    if (loginDashboard) loginDashboard.hidden = !isLoggedIn;
-    loginModal?.classList.toggle("has-account", isLoggedIn);
-    setCustomerDownloadStatus("");
-    if (!isLoggedIn) return;
-
-    if (loginAccountEmail) loginAccountEmail.textContent = customer.email;
-    if (loginAccountHint) loginAccountHint.textContent = `**** ${customer.licenseHint || "----"}`;
-    if (loginAccountStatus) loginAccountStatus.textContent = customer.licenseStatus || "Verified";
-}
-
-function openLoginModal() {
-    renderCustomerSession(readCustomerSession());
-    loginModal?.classList.add("active");
-    loginModal?.setAttribute("aria-hidden", "false");
-    if (!readCustomerSession()) {
-        setLoginStatus("Enter the same email used during purchase.");
-        requestAnimationFrame(() => document.getElementById("loginEmail")?.focus());
-    }
-}
-
-function closeLoginModal() {
-    loginModal?.classList.remove("active");
-    loginModal?.setAttribute("aria-hidden", "true");
-}
-
-loginOpen?.addEventListener("click", openLoginModal);
-loginClose?.addEventListener("click", closeLoginModal);
-loginModal?.addEventListener("click", (event) => {
-    if (event.target === loginModal) closeLoginModal();
-});
-
-function openDonateModal() {
-    donateModal?.classList.add("active");
-    donateModal?.setAttribute("aria-hidden", "false");
-}
-
-function closeDonateModal() {
-    donateModal?.classList.remove("active");
-    donateModal?.setAttribute("aria-hidden", "true");
-}
-
-donateOpen?.addEventListener("click", openDonateModal);
-donateClose?.addEventListener("click", closeDonateModal);
-donateModal?.addEventListener("click", (event) => {
-    if (event.target === donateModal) closeDonateModal();
-});
-donateInlineButtons.forEach((button) => {
-    button.addEventListener("click", () => {
-        modal?.classList.remove("active");
-        modal?.setAttribute("aria-hidden", "true");
-        openDonateModal();
-    });
-});
-
-document.getElementById("loginKeyLast4")?.addEventListener("input", (event) => {
-    event.target.value = String(event.target.value || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
-});
-
-customerLoginForm?.addEventListener("submit", async (event) => {
-    event.preventDefault();
-
-    const formData = new FormData(customerLoginForm);
-    const email = String(formData.get("email") || "").trim().toLowerCase();
-    const keyLast4 = String(formData.get("keyLast4") || "").trim().toUpperCase();
-    const submitButton = customerLoginForm.querySelector("button");
-
-    if (!email || keyLast4.length !== 4) {
-        setLoginStatus("Enter your activation email and exact last 4 license key characters.", "error");
-        return;
-    }
-
-    submitButton.disabled = true;
-    if (loginSubmitText) loginSubmitText.textContent = "Verifying...";
-    setLoginStatus("Checking your purchase license...", "loading");
-
-    try {
-        const response = await fetch(`${API_BASE_URL}/api/customer-login`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email, keyLast4 })
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.reason || data.error || "Login failed");
-
-        saveCustomerSession(data.customer, keyLast4);
-        renderCustomerSession(readCustomerSession());
-        customerLoginForm.reset();
-    } catch (error) {
-        setLoginStatus(error.message || "Could not verify login. Check your email and last 4 key characters.", "error");
-    } finally {
-        submitButton.disabled = false;
-        if (loginSubmitText) loginSubmitText.textContent = "Verify login";
-    }
-});
-
-customerLogout?.addEventListener("click", () => {
-    clearCustomerSession();
-    renderCustomerSession(null);
-    setLoginStatus("Logged out. Enter purchase details to login again.");
-    requestAnimationFrame(() => document.getElementById("loginEmail")?.focus());
-});
-
-loginDashboard?.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-download-edition]");
-    if (!button) return;
-    const customer = readCustomerSession();
-    const email = customer?.email;
-    const keyLast4 = String(customer?.keyLast4 || customer?.licenseHint || "").trim().toUpperCase();
-
-    if (!email || keyLast4.length !== 4) {
-        setCustomerDownloadStatus("Login again so we can verify your purchase before download.", "error");
-        return;
-    }
-
-    setCustomerDownloadStatus("");
-
-    const form = document.createElement("form");
-    form.method = "POST";
-    form.action = `${API_BASE_URL}/api/customer-download/${encodeURIComponent(button.dataset.downloadEdition)}`;
-    form.target = "_blank";
-    form.style.display = "none";
-
-    const emailInput = document.createElement("input");
-    emailInput.type = "hidden";
-    emailInput.name = "email";
-    emailInput.value = email;
-
-    const keyInput = document.createElement("input");
-    keyInput.type = "hidden";
-    keyInput.name = "keyLast4";
-    keyInput.value = keyLast4;
-
-    form.rel = "noopener";
-    form.append(emailInput, keyInput);
-    document.body.appendChild(form);
-    form.submit();
-    form.remove();
-
-});
-
-renderCustomerSession(readCustomerSession());
-
-function closeModal() {
-    modal.classList.remove("active");
-    modal.setAttribute("aria-hidden", "true");
-}
-
-document.getElementById("modalClose").addEventListener("click", closeModal);
-modal.addEventListener("click", (event) => {
-    if (event.target === modal) closeModal();
-});
-
-checkoutForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-
-        const formData = new FormData(checkoutForm);
-        const name = String(formData.get("name") || "").trim();
-        const email = String(formData.get("email") || "").trim().toLowerCase();
-        const couponCode = checkoutCouponsEnabled ? String(formData.get("couponCode") || "").trim().toUpperCase() : "";
-        if (!name || !email) {
-            setCheckoutStatus("Enter your name and email so we can deliver your license.", "error");
-            return;
-        }
-
-    const submitButton = checkoutForm.querySelector("button");
-    submitButton.disabled = true;
-    checkoutButtonText.textContent = "Opening Razorpay...";
-    setCheckoutStatus("Creating secure Razorpay order...", "loading");
-
-    try {
-        const details = planDetails[selectedPlan] || planDetails["India Launch"];
-        const orderResponse = await fetch(`${API_BASE_URL}/api/razorpay/order`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                productId: "keshav-with-velo",
-                plan: selectedPlan,
-                name,
-                email,
-                couponCode
-            })
-        });
-
-        const orderData = await orderResponse.json();
-        if (!orderResponse.ok) throw new Error(orderData.reason || orderData.error || orderData.message || "Could not create Razorpay order");
-        if (!window.Razorpay) throw new Error("Razorpay checkout script is not loaded. Check internet connection.");
-
-        const order = orderData.order;
-        if (order.discount) {
-            checkoutPriceLabel.textContent = details.price;
-            setCheckoutDiscount(`${order.discount.code} applied: ${order.discount.label}. Pay ${formatCheckoutPrice(order.finalAmount, order.currency)}.`);
-        } else {
-            checkoutPriceLabel.textContent = details.price;
-            setCheckoutDiscount("");
-        }
-        setCheckoutStatus("Razorpay gateway is opening...", "loading");
-
-        const payment = await new Promise((resolve, reject) => {
-            const razorpay = new window.Razorpay({
-                key: order.keyId,
-                amount: order.amount,
-                currency: order.currency,
-                name: "Keshav With Velo",
-                description: order.description || details.title,
-                order_id: order.orderId,
-                notes: {
-                    productId: "keshav-with-velo",
-                    plan: selectedPlan,
-                    name,
-                    email,
-                    couponCode: order.couponCode || ""
-                },
-                prefill: { name, email },
-                theme: {
-                    color: "#ff1515"
-                },
-                handler: resolve,
-                modal: {
-                    ondismiss: () => reject(new Error("Payment popup closed before completion."))
-                }
-            });
-
-            razorpay.on("payment.failed", (response) => {
-                reject(new Error(response?.error?.description || "Razorpay payment failed."));
-            });
-
-            razorpay.open();
-        });
-
-        checkoutButtonText.textContent = "Generating license...";
-        setCheckoutStatus("Payment received. Creating your license...", "loading");
-
-        const response = await fetch(`${API_BASE_URL}/api/purchase`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                productId: "keshav-with-velo",
-                name,
-                email,
-                paymentProvider: "razorpay",
-                paymentId: payment.razorpay_payment_id,
-                razorpayOrderId: payment.razorpay_order_id,
-                razorpaySignature: payment.razorpay_signature,
-                couponCode: order.couponCode || "",
-                licenseType: order.licenseType || "standard"
-            })
-        });
-
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.reason || data.error || "Purchase failed");
-
-        setCheckoutSuccess(data);
-        checkoutForm.reset();
-    } catch (error) {
-        setCheckoutDiscount("");
-        setCheckoutStatus(error.message || "Could not generate license. Check backend server.", "error");
-    } finally {
-        submitButton.disabled = false;
-        const details = planDetails[selectedPlan] || planDetails["India Launch"];
-        checkoutButtonText.textContent = details.button;
-    }
-});
-
-function formatCheckoutPrice(amount, currency) {
-    return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", {
-        style: "currency",
-        currency,
-        maximumFractionDigits: amount % 100 === 0 ? 0 : 2
+(() => {
+  "use strict";
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const [product] = window.veloProducts;
+  const local = ["localhost", "127.0.0.1", "[::1]", ""].includes(location.hostname);
+  const base = local ? "http://localhost:4000" : "https://api.keshavwithvelo.in";
+  const form = $("#orderForm"),
+    checkout = $("#checkout");
+  const money = ({ amount, currency }) =>
+    new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", {
+      style: "currency",
+      currency,
+      minimumFractionDigits: amount % 100 ? 2 : 0,
     }).format(amount / 100);
-}
+  const region = (key) => (key === "India Launch" ? "India" : "International");
+  let plans = [
+    { key: "India Launch", currency: "INR", amount: 9900 },
+    { key: "International", currency: "USD", amount: 200 },
+  ];
+  let busy = false,
+    quote = null,
+    quoteRevision = 0;
+  async function api(route, body) {
+    let response;
+    try {
+      response = await fetch(base + "/api/" + route, {
+        method: body ? "POST" : "GET",
+        cache: "no-store",
+        headers: body ? { "Content-Type": "application/json" } : {},
+        body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(body ? 60000 : 8000),
+      });
+    } catch {
+      throw new Error("Store connection unavailable. Please try again later.");
+    }
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data)
+      throw new Error(data?.reason || data?.error || "The store could not process this request.");
+    return data;
+  }
+  function dialogChange() {
+    document.dispatchEvent(new Event("dialogchange"));
+  }
+  function openDialog(dialog) {
+    const current = $("dialog[open]");
+    if (current === dialog) return;
+    if (current) current.close();
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    dialogChange();
+  }
+  $$("dialog").forEach((dialog) => {
+    dialog.onclose = dialogChange;
+    dialog.oncancel = (e) => {
+      if (dialog.id === "maintenance" || busy) e.preventDefault();
+    };
+    dialog.addEventListener("click", (e) => {
+      if (dialog.id === "maintenance" || busy || e.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      if (
+        e.clientX < rect.left ||
+        e.clientX > rect.right ||
+        e.clientY < rect.top ||
+        e.clientY > rect.bottom
+      )
+        dialog.close();
+    });
+  });
+  document.addEventListener("click", (e) => {
+    const action = e.target.closest("[data-buy],[data-close],[data-dialog],#store a");
+    if (!action || busy) return;
+    if (action.hasAttribute("data-buy")) openCheckout(action.dataset.buy === "gift");
+    else if (action.dataset.dialog) openDialog(document.getElementById(action.dataset.dialog));
+    else action.closest("dialog").close();
+  });
+  function renderCatalog() {
+    const cards = window.veloProducts
+      .map(
+        (item) => `<article class="product" data-product="${item.id}">
+      <img loading="lazy" alt="" src="${item.image}"><small>${item.category}</small><h3><a href="${item.href}">${item.name}</a></h3>
+      <p>${item.description}</p><div class="buttons">
+      ${item.id === product.id ? '<button class="button small orange" data-buy>Buy <span data-from></span></button>' : ""}
+      <a class="watch" href="${item.href}">Explore →</a></div></article>`,
+      )
+      .join("");
+    const gift = `<article class="present"><div class="present-art">${$(".gift-action").innerHTML}</div><small>Personalised delivery</small>
+      <h3>Gift an edit.</h3><p>Send a 400X license straight to an editor’s inbox with a note from you.</p>
+      <div class="buttons"><button class="button white small" data-buy="gift">Send a gift</button></div></article>`;
+    $$("[data-products]").forEach((el) => (el.innerHTML = cards + gift));
+  }
+  function renderPricing() {
+    const selected = form.elements.plan?.value;
+    const index = Math.max(
+      0,
+      plans.findIndex((p) => p.key === selected),
+    );
+    $$("[data-from]").forEach((el) => (el.textContent = plans.length ? "for " + money(plans[0]) : ""));
+    $("#regions").innerHTML = plans
+      .map(
+        (plan, i) =>
+          `<label><input type="radio" name="plan" value="${plan.key}" ${index === i ? "checked" : ""}>${region(plan.key)}<strong>${money(plan)}</strong></label>`,
+      )
+      .join("");
+    updatePrice();
+  }
+  function clearQuote() {
+    quoteRevision++;
+    quote = null;
+    $("#quote").textContent = "";
+    $("#applyCoupon").disabled = false;
+    updatePrice();
+  }
+  async function applyCoupon() {
+    clearQuote();
+    const couponCode = $("#coupon").value.trim();
+    const status = $("#quote");
+    if (!couponCode) {
+      $("#coupon").focus();
+      return false;
+    }
+    const revision = quoteRevision;
+    $("#applyCoupon").disabled = true;
+    status.classList.remove("applied");
+    status.textContent = "Checking code…";
+    try {
+      const result = await api("checkout/quote", {
+        productId: product.id,
+        plan: form.elements.plan.value,
+        couponCode,
+      });
+      if (revision !== quoteRevision) return false;
+      quote = result;
+      status.textContent =
+        "You save " +
+        money({ amount: result.originalAmount - result.amount, currency: result.currency }) +
+        ". Total " +
+        money(result) +
+        ".";
+      status.classList.add("applied");
+      updatePrice();
+      return true;
+    } catch (error) {
+      if (revision === quoteRevision) status.textContent = error.message;
+      return false;
+    } finally {
+      if (revision === quoteRevision) $("#applyCoupon").disabled = false;
+    }
+  }
+  $("#applyCoupon").onclick = applyCoupon;
+  $("#coupon").addEventListener("input", clearQuote);
+  function updatePrice() {
+    const selected = plans.find((p) => p.key === form.elements.plan?.value);
+    const total = selected ? money(quote || selected) : "";
+    $("#orderTotal").textContent = total;
+    $("#orderAmount").textContent = total;
+    $("#pay").disabled = busy || !selected;
+    $("#pay").textContent = selected
+      ? "Continue to pay " + money(quote || selected)
+      : "Currently unavailable";
+  }
+  const gallery = [
+    ["", "400X Workflow Edition"],
+    ["quick", "Quick Tools"],
+    ["srt", "SRT Pro"],
+    ["text", "Presets & audio"],
+    ["color", "Gradients"],
+  ];
+  let slide = 0;
+  const isGift = () => form.elements.mode.value === "gift";
+  function showSlide(index) {
+    const all = isGift() ? [["gift", "Your gift"], ...gallery] : gallery;
+    slide = (index + all.length) % all.length;
+    const [key, caption] = all[slide];
+    $(".gallery [data-model]").hidden = !!key;
+    $(".gift-card").hidden = key !== "gift";
+    const photo = $("#galleryTab");
+    photo.hidden = !key || key === "gift";
+    if (!photo.hidden) {
+      photo.src = "assets/tabs/" + key + ".webp";
+      photo.alt = caption;
+    }
+    $("#galleryCaption").textContent = caption;
+    $("#galleryDots").innerHTML = all
+      .map(([, label], i) => `<button aria-label="${label}" aria-current="${i === slide}"></button>`)
+      .join("");
+    $$("#galleryDots button").forEach(
+      (el, i) =>
+        (el.onclick = () => {
+          showSlide(i);
+          $$("#galleryDots button")[i].focus({ preventScroll: true });
+        }),
+    );
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+      $(".gallery-stage").animate(
+        [
+          { opacity: 0.6, filter: "blur(5px)" },
+          { opacity: 1, filter: "blur(0)" },
+        ],
+        { duration: 260 },
+      );
+  }
+  $$("[data-step]").forEach((el) => (el.onclick = () => showSlide(slide + Number(el.dataset.step))));
+  function updateCard() {
+    const fields = form.elements;
+    $("#giftTo").textContent = "For " + (fields.recipientName.value.trim() || "your favourite editor");
+    $("#giftFrom").textContent = "From " + (fields.name.value.trim() || "you");
+    $("#giftNote").textContent = fields.message.value.trim();
+  }
+  function setMode() {
+    const gift = isGift();
+    $("#giftFields").disabled = $("#giftFields").hidden = !gift;
+    $("#buyerEmailLabel").textContent = gift ? "Your payment email" : "Activation email";
+    $("#buyTitle").textContent = gift ? "Your gift order" : "Your order";
+    $("#orderType").textContent = gift ? "Gift license · Both editions" : "One license · Both editions";
+    $("#deliveryInfo").textContent = gift
+      ? "The license and downloads go to the recipient after payment. Check their email address carefully."
+      : "Your license and both downloads will be emailed to you after payment confirmation.";
+    updateCard();
+    showSlide(0);
+  }
+  form.onchange = (e) => {
+    if (e.target.name === "mode") setMode();
+    if (e.target.name === "plan") clearQuote();
+  };
+  form.oninput = () => {
+    updateCard();
+    $("#orderStatus").textContent = "";
+  };
+  function openCheckout(gift) {
+    form.reset();
+    form.hidden = false;
+    $("#receipt").hidden = true;
+    $("#orderStatus").textContent = "";
+    form.elements.mode.value = gift ? "gift" : "self";
+    setMode();
+    clearQuote();
+    openDialog(checkout);
+  }
+  async function ensureGateway() {
+    if (window.Razorpay) return;
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(
+        () => reject(new Error("Payment service is taking too long. Please try again.")),
+        15000,
+      );
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.onload = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      script.onerror = () => {
+        clearTimeout(timer);
+        reject(new Error("Razorpay could not load. Please check your connection."));
+      };
+      document.head.append(script);
+    });
+  }
+  function confirmPayment(payment) {
+    return api("purchase", {
+      productId: product.id,
+      paymentProvider: "razorpay",
+      paymentId: payment.razorpay_payment_id,
+      razorpayOrderId: payment.razorpay_order_id,
+      razorpaySignature: payment.razorpay_signature,
+    });
+  }
+  function pay(order, buyer, dialog = checkout) {
+    return new Promise((resolve, reject) => {
+      const gateway = new window.Razorpay({
+        key: order.keyId,
+        amount: order.amount,
+        currency: order.currency,
+        order_id: order.orderId,
+        name: "Keshav With Velo",
+        description: order.description,
+        prefill: buyer,
+        theme: { color: "#ed1636" },
+        handler: resolve,
+        modal: { ondismiss: () => reject(new Error("Checkout closed. You can resume below.")) },
+      });
+      document.documentElement.classList.add("paying");
+      dialog.close();
+      gateway.open();
+    });
+  }
+  function showReceipt(title, description, id) {
+    form.hidden = true;
+    const receipt = $("#receipt");
+    receipt.hidden = false;
+    $("h3", receipt).textContent = title;
+    $("p", receipt).textContent = description;
+    $("strong", receipt).textContent = "Payment ID · " + id;
+    $(".icon", receipt).hidden = title === "Payment needs review";
+    checkout.scrollTop = 0;
+  }
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    const fields = Object.fromEntries(new FormData(form));
+    const buyer = { name: fields.name.trim(), email: fields.email.trim() };
+    const gift = isGift()
+      ? {
+          name: fields.recipientName.trim(),
+          email: fields.recipientEmail.trim(),
+          message: fields.message.trim(),
+        }
+      : undefined;
+    if (buyer.name.length < 2 || (gift && gift.name.length < 2)) {
+      $("#orderStatus").textContent = "Please enter full names.";
+      return;
+    }
+    if (fields.couponCode?.trim() && !quote) {
+      if (await applyCoupon()) $("#pay").focus();
+      return;
+    }
+    busy = true;
+    const controls = $$("input,textarea,button", checkout).filter((el) => !el.matches(":disabled"));
+    controls.forEach((el) => (el.disabled = true));
+    $("#pay").textContent = "Preparing checkout…";
+    $("#orderStatus").textContent = "";
+    let payment;
+    try {
+      const { order } = await api("razorpay/order", {
+        productId: product.id,
+        plan: fields.plan,
+        ...buyer,
+        gift,
+        couponCode: fields.couponCode?.trim(),
+      });
+      if (gift && !order.giftEnabled) throw new Error("Gift checkout is temporarily unavailable.");
+      const expected = quote || plans.find((p) => p.key === fields.plan);
+      if (Number(order.amount) !== expected.amount || order.currency !== expected.currency) {
+        clearQuote();
+        plans = (await api("pricing")).plans;
+        renderPricing();
+        throw new Error("Pricing has changed. Review the new total and continue again.");
+      }
+      await ensureGateway();
+      payment = await pay(order, buyer);
+      openDialog(checkout);
+      $("#pay").textContent = "Confirming payment…";
+      const result = await confirmPayment(payment);
+      const message = result.emailDelivery.sent
+        ? "License and downloads sent to " + result.email + "."
+        : "Email delivery needs help. Save your payment ID and contact support. Please do not pay again.";
+      showReceipt(
+        result.gift ? "Gift purchased" : "Purchase confirmed",
+        message,
+        payment.razorpay_payment_id,
+      );
+    } catch (error) {
+      if (!checkout.open) openDialog(checkout);
+      if (payment)
+        showReceipt(
+          "Payment needs review",
+          "Save the payment ID below and contact support. Please do not pay again.",
+          payment.razorpay_payment_id,
+        );
+      else $("#orderStatus").textContent = error.message;
+    } finally {
+      document.documentElement.classList.remove("paying");
+      controls.forEach((el) => (el.disabled = false));
+      busy = false;
+      updatePrice();
+    }
+  };
 
-loadPricing();
-initCheckoutCouponSetting();
+  // Keep the full key only in memory while this tab is open.
+  try {
+    localStorage.removeItem("kwvCustomerSession");
+    sessionStorage.removeItem("kwvCustomerSession");
+  } catch {}
+  let access;
+  const login = $("#loginForm");
+  login.onsubmit = async (e) => {
+    e.preventDefault();
+    const credentials = Object.fromEntries(new FormData(login));
+    $("#loginStatus").textContent = "";
+    $("button", login).disabled = true;
+    try {
+      const { customer } = await api("customer-login", credentials);
+      access = credentials;
+      login.reset();
+      login.hidden = true;
+      $("#downloads").hidden = false;
+      $("#who").textContent = customer.email + " · " + customer.licenseStatus;
+      $("#accountText").textContent = "Account";
+    } catch (error) {
+      $("#loginStatus").textContent = error.message;
+    } finally {
+      $("button", login).disabled = false;
+    }
+  };
+  product.editions.forEach((edition) => {
+    const button = document.createElement("button");
+    button.className = "button blue";
+    button.textContent = "Download for AE " + edition.label;
+    button.onclick = async () => {
+      const session = access;
+      button.disabled = true;
+      $("#loginStatus").textContent = "";
+      try {
+        const { downloadUrl } = await api("customer-download/" + edition.id, session);
+        const url = new URL(downloadUrl);
+        if (url.origin !== base || url.pathname !== "/api/download-link")
+          throw new Error("Invalid download response.");
+        if (access === session) location.assign(url.href);
+      } catch (error) {
+        $("#loginStatus").textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    };
+    $("#editions").append(button);
+  });
+  $("#logout").onclick = () => {
+    access = null;
+    $("#downloads").hidden = true;
+    $("#accountText").textContent = "My account";
+    $("#who").textContent = $("#loginStatus").textContent = "";
+    login.hidden = false;
+  };
+  // Proof stays in this form until submission. Payment only receives a verified server order.
+  const replacement = $("#replacement"),
+    details = $("#replaceDetails"),
+    verify = $("#replaceVerify"),
+    confirmOrder = $("#replaceReview"),
+    receiptPanel = $("#replaceReceipt"),
+    status = $("#replaceStatus");
+  const steps = [details, verify, confirmOrder, receiptPanel];
+  let challenge, selection, order;
+  function setStage(index) {
+    steps.forEach((step, i) => (step.hidden = i !== index));
+    $("#replaceSteps").hidden = index === 3;
+    $$("#replaceSteps span").forEach((step, i) => step.classList.toggle("current", i <= index));
+    $("#reissueTitle").textContent = [
+      "Replace your license.",
+      "Check your inbox.",
+      "Your replacement.",
+      "Payment received.",
+    ][index];
+    status.textContent = "";
+    replacement.scrollTop = 0;
+    if (index === 1) verify.elements.code.focus();
+  }
+  $("#replacementHelp").addEventListener("toggle", (e) => {
+    if (e.target.open) e.target.scrollIntoView({ block: "nearest" });
+  });
+  function changeKind() {
+    const transfer = details.elements.kind.value === "transfer",
+      proof = details.elements.proof;
+    proof.value = "";
+    proof.type = transfer ? "password" : "text";
+    proof.removeAttribute("minlength");
+    proof.maxLength = transfer ? 80 : 4;
+    proof.minLength = transfer ? 16 : 4;
+    proof.pattern = transfer ? "[a-zA-Z0-9]{4}(?:[ \\-]?[a-zA-Z0-9]{4}){3}" : "[a-zA-Z0-9]{4}";
+    proof.placeholder = transfer ? "XXXX-XXXX-XXXX-XXXX" : "A7X2";
+    $("#proofLabel").textContent = transfer ? "Full license key" : "Last 4 characters of your key";
+    $("#replaceExplanation").textContent = transfer
+      ? "Enter your current key. After replacement, use the new key on your new computer."
+      : "Enter the letters or numbers at the end of your key. We’ll verify your email before payment.";
+    status.textContent = "";
+  }
+  details.onchange = (e) => {
+    if (e.target.name === "kind") changeKind();
+  };
+  function resetReplacement() {
+    details.reset();
+    verify.reset();
+    challenge = selection = order = null;
+    $("#replaceAddress").textContent =
+      $("#replaceRecipient").textContent =
+      $("#replacePayment").textContent =
+        "";
+    $("#replacementHelp").open = false;
+    changeKind();
+    setStage(0);
+  }
+  resetReplacement();
+  replacement.addEventListener("close", () => {
+    if (!busy && !replacement.open) resetReplacement();
+  });
+  async function withLock(task) {
+    if (busy) return;
+    busy = true;
+    const controls = $$("button,input", replacement);
+    controls.forEach((b) => (b.disabled = true));
+    try {
+      await task();
+    } catch (e) {
+      status.textContent = e.message;
+    } finally {
+      busy = false;
+      controls.forEach((b) => (b.disabled = false));
+      if (!verify.hidden) verify.elements.code.focus();
+    }
+  }
+  details.onsubmit = (e) => {
+    e.preventDefault();
+    const input = Object.fromEntries(new FormData(details));
+    withLock(async () => {
+      status.textContent = "Checking details…";
+      const result = await api("replacements/request", input);
+      challenge = result.challenge;
+      selection = { email: input.email.trim(), kind: input.kind };
+      $("#replaceAddress").textContent = selection.email;
+      details.elements.proof.value = "";
+      verify.reset();
+      setStage(1);
+    });
+  };
+  $("#replaceBack").onclick = () => {
+    challenge = null;
+    verify.reset();
+    setStage(0);
+    details.elements.proof.focus();
+  };
+  verify.onsubmit = (e) => {
+    e.preventDefault();
+    withLock(async () => {
+      status.textContent = "Verifying your email…";
+      const result = await api("replacements/order", {
+        challenge,
+        code: verify.elements.code.value.trim(),
+      });
+      verify.reset();
+      order = result.order;
+      if (order?.amount !== 6900 || order.currency !== "INR" || !order.orderId)
+        throw Error("Please check the replacement amount with support.");
+      $("#replaceReason").textContent = selection.kind === "lost" ? "Lost license" : "Device transfer";
+      $("#replaceRecipient").textContent = selection.email;
+      setStage(2);
+    });
+  };
+  $("#replacePay").onclick = () =>
+    withLock(async () => {
+      if (!order) return;
+      let payment,
+        underReview = false;
+      try {
+        status.textContent = "Opening Razorpay…";
+        await ensureGateway();
+        payment = await pay(order, { email: selection.email }, replacement);
+        openDialog(replacement);
+        status.textContent = "Confirming payment and sending your key…";
+        const result = await confirmPayment(payment);
+        if (!result.replacement) throw Error("Payment needs review");
+        $("#replaceResult").textContent = result.emailDelivery.sent
+          ? "New license sent to " +
+            result.email +
+            ". Activate it on one computer. Your old key is disabled."
+          : "Your email delivery is pending. Keep this payment ID and contact support if needed. Please don’t pay again.";
+        if (result.emailDelivery.review) {
+          underReview = true;
+          $("#replaceResult").textContent =
+            "Payment received. Your license needs a manual check. Please contact support privately with the payment ID below. Don’t pay again.";
+        }
+        if (result.emailDelivery.sent && access?.email?.toLowerCase() === selection.email.toLowerCase())
+          $("#logout").click();
+      } catch (error) {
+        if (!replacement.open) openDialog(replacement);
+        if (!payment) throw error;
+        underReview = true;
+        $("#replaceResult").textContent =
+          "Save this payment ID. We couldn’t confirm delivery yet. Contact support before any further payment.";
+      } finally {
+        document.documentElement.classList.remove("paying");
+      }
+      $("#replacePayment").textContent = "Payment ID · " + payment.razorpay_payment_id;
+      order = null;
+      setStage(3);
+      if (underReview) $("#reissueTitle").textContent = "Payment under review.";
+    });
+  if (location.hash === "#account") openDialog($("#account"));
+  if (location.hash === "#missing-license") openDialog(replacement);
+
+  renderCatalog();
+  renderPricing();
+  if (location.hash === "#buy") openCheckout(false);
+  const setting = (key, apply) =>
+    api("site-settings/" + key)
+      .then(apply)
+      .catch(() => {});
+  api("pricing")
+    .then((data) => {
+      plans = data.plans.filter((p) => ["India Launch", "International"].includes(p.key));
+      renderPricing();
+    })
+    .catch(() => {});
+  setting(
+    "checkout-coupons",
+    (data) => ($("#couponField").hidden = form.elements.couponCode.disabled = !data.isEnabled),
+  );
+  setting("maintenance", (data) => {
+    if (data.isActive) {
+      $("#maintenance p").textContent = data.message || "Please visit us again soon.";
+      openDialog($("#maintenance"));
+    }
+  });
+  const banner = () => ($("#announcement").hidden = !$("#offer").textContent && !$("#timer").textContent);
+  setting("offer-banner", (data) => {
+    if (data.isActive) $("#offer").textContent = data.text;
+    banner();
+  });
+  setting("promo-timer", (data) => {
+    if (!data.isActive || !Date.parse(data.endsAt)) return;
+    function tick() {
+      const remaining = Math.max(0, Math.ceil((Date.parse(data.endsAt) - Date.now()) / 1000));
+      const time = [Math.floor(remaining / 3600), Math.floor(remaining / 60) % 60, remaining % 60]
+        .map((n) => String(n).padStart(2, "0"))
+        .join(":");
+      $("#timer").textContent = remaining ? time + " · " + (data.badge || "Offer ends soon") : "";
+      banner();
+      if (remaining) setTimeout(tick, 1000);
+    }
+    tick();
+  });
+  setting("tutorial", (data) => {
+    if (!data.youtubeUrl) return;
+    const value = data.youtubeUrl;
+    let id = value;
+    if (!/^[\w-]{11}$/.test(id)) {
+      const url = new URL(value);
+      id = url.searchParams.get("v") || url.pathname.split("/").pop();
+    }
+    if (/^[\w-]{11}$/.test(id)) {
+      $("#tutorialLink").href = "https://www.youtube.com/watch?v=" + id;
+      $("#tutorialLink").hidden = false;
+    }
+  });
+})();

@@ -1,9 +1,34 @@
+# Secrets
 .env
-**/.env
+.env.*
+!.env.example
+
+# Node.js
 node_modules/
-**/node_modules/
-extension/bin/
-**/*.zip
-*.mp4
+npm-debug.log*
+
+# Local SQLite data and runtime uploads
+backend/data/*.sqlite
+backend/data/*.sqlite-*
+backend/storage/extensions/*.zip
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Private extension source and generated storefront
+MAIN-KESHAVWITHVELO-EXTENSION/
+/extension/
+/dist/
+backend/storage/extensions/*.uploading
+/CODEX_HANDOFF.md
+
+# Keep private releases and recordings out of the public repository.
+*.zip
 *.wav
+*.mp4
 logs/
+!/assets/velo-400x.mp4
+!/assets/tabs/carousel.mp4
+!/assets/type/*.mp4
