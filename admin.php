@@ -6,6 +6,11 @@
     <meta name="robots" content="noindex,nofollow" />
     <title>Store admin · Keshav With Velo</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23db1233'/%3E%3Cpath d='M5 7h6l5 12 5-12h6l-8 18h-6z' fill='white'/%3E%3C/svg%3E" />
+    <script>
+      // Pages serves the store at /admin without the API's private admin asset directory.
+      if (/^(?:www\.)?keshavwithvelo\.in$|^(?:[a-f0-9]{8}\.)?keshavwithvelo\.pages\.dev$/.test(location.hostname))
+        location.replace("https://api.keshavwithvelo.in/admin/");
+    </script>
     <link rel="stylesheet" href="admin.css?v=reissue10" />
     <script defer src="admin.js?v=store11"></script>
   </head>

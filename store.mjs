@@ -77,6 +77,7 @@ const files = new Set([
     "motion.webp",
     "poster.webp",
     "velo-400x.mp4",
+    "velo-web.mp4",
     "donate-paypal-qr.png",
     "donate-razorpay-qr.png",
   ].map((name) => "assets/" + name),

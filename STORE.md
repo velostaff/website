@@ -48,7 +48,7 @@ Open `/admin/` on the storefront or API. The storefront also serves `/admin.html
 
 ## Film and demo sources
 
-The 400X walkthrough runs 3 min 38 sec at 1920 × 1080 and 30 fps, with English narration, music and selected sounds from the installed library. Both players use the same H.264/AAC MP4 and optional English captions. The WebVTT data lives in the page for offline viewing. A separate copy is available in `studio/velo-en.vtt`. Chapter times are in `motion.js`.
+The 400X walkthrough runs 3 min 38 sec at 1920 × 1080 and 30 fps, with English narration, music and selected sounds from the installed library. Both players use the same H.264/AAC MP4 and optional English captions. Cloudflare Pages uses the smaller 1080p encode in assets/velo-web.mp4. When replacing the master, regenerate the web encode with two-pass H.264 at 812 kbit/s, mono AAC at 96 kbit/s, faststart and unchanged timing. Check the output stays below 25 MiB. The WebVTT data lives in the page for offline viewing. A separate copy is available in `studio/velo-en.vtt`. Chapter times are in `motion.js`.
 
 The film combines screen captures from an isolated AE 2020 composition, captured states from the installed legacy panel and animated demonstrations. CEP captures use a read-only browser host. The Auto transcript is a sample. The downloader demonstration fetches the existing local demo clip and stages progress states for readability. The production plugin handles real transcription and media processing. Only the finished film, public UI samples and display data are included in the site.
 
