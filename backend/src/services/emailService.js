@@ -31,79 +31,134 @@ function createTransport() {
   });
 }
 
-function actionButton(url, label, primary) {
-  const fill = primary ? "#d51c26" : "#111111";
-  const style = "display:block;white-space:nowrap;padding:12px 14px;font:700 14px/20px 'Segoe UI',Arial,sans-serif;text-decoration:none";
-  const icon = primary ? "↓" : url ? "<span style='display:inline-block;vertical-align:middle;background:#fff;border-radius:2px;padding:3px 4px 3px 5px;font-size:0;line-height:0'><span style='display:inline-block;width:0;height:0;border-top:4px solid transparent;border-bottom:4px solid transparent;border-left:6px solid #000'></span></span>" : "·";
-  const content = `<span aria-hidden="true" style="color:${primary ? "#ffffff" : url ? "#ff5255" : "#99949a"}">${icon}</span>&nbsp;&nbsp;${label}`;
-  return `<table role="presentation" cellspacing="0" cellpadding="0" width="100%"><tr>
-    <td bgcolor="${fill}" style="border:1px solid ${primary ? fill : url ? "#656569" : "#37373a"};border-radius:5px">
-      ${url ? `<a href="${url}" style="${style};color:#fff">${content}</a>` : `<span style="${style};color:#b9b6bc">${content}</span>`}
-    </td></tr></table>`;
+const store = "https://keshavwithvelo.in/";
+const font = "-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif";
+const table = 'role="presentation" cellspacing="0" cellpadding="0" border="0"';
+const linkStyle = "color:#bc1232;text-decoration:none;font-weight:600";
+
+// Small store mark for messages that do not have a product cover.
+export const mailBrand = `<table ${table} style="margin:0 0 22px"><tr>
+  <td width="54"><img width="44" height="44" src="${store}favicon-96x96.png?v=kv1" alt="" style="display:block;border-radius:12px;border:0"></td>
+  <td style="font:700 18px/24px ${font};color:#19191d;letter-spacing:-.5px">Keshav With Velo</td>
+</tr></table>`;
+
+function editionRow({ years, download, tutorial }, index) {
+  const rule = index ? "border-top:1px solid #e6e6ec;" : "";
+  return `<tr><td style="${rule}padding:19px 0">
+    <table ${table} width="100%"><tr>
+      <td class="ae" width="58" valign="middle">
+        <table ${table} width="44"><tr>
+          <td width="44" height="44" align="center" bgcolor="#171339" style="border-radius:11px;color:#b8adff;font:600 21px/44px ${font};letter-spacing:-1px">Ae</td>
+        </tr></table>
+      </td>
+      <td valign="middle" style="font-family:${font};padding-right:6px">
+        <h3 style="margin:0 0 4px;font-size:17px;line-height:22px;font-weight:650;color:#19191d;letter-spacing:-.4px"><span class="app-name">After Effects </span>${years}</h3>
+        <a href="${escapeHtml(tutorial)}" aria-label="Watch the After Effects ${years} tutorial" style="${linkStyle};font-size:14px;line-height:21px">Watch tutorial&nbsp;&#8250;</a>
+      </td>
+      <td align="right" valign="middle">
+        <table ${table} align="right"><tr>
+          <td align="center" bgcolor="#df1036" style="border-radius:32px;mso-padding-alt:12px 20px">
+            <a class="download" href="${escapeHtml(download)}" aria-label="Download Velo 400X for After Effects ${years}" style="display:block;white-space:nowrap;padding:12px 21px;color:#ffffff;text-decoration:none;font:600 15px/20px ${font}">Download&nbsp;&#8595;</a>
+          </td>
+        </tr></table>
+      </td>
+    </tr></table>
+  </td></tr>`;
 }
 
 export function buildPurchaseEmail({ name, email, licenseKey, links, gift, replacement }) {
   const editions = [
-    { years: "2019–2022", download: links.legacy },
-    { years: "2023–2027", download: links.current, tutorial: "https://www.youtube.com/watch?v=veyYMmHpWeM" }
+    { years: "2019–2022", download: links.legacy, tutorial: "https://youtu.be/nGN_s6YI5pI?si=62gdWZ9ypomx_JeY" },
+    { years: "2023–2027", download: links.current, tutorial: "https://www.youtube.com/watch?v=veyYMmHpWeM" },
   ];
-  const greeting = replacement ? "Hi " + name + ", your replacement 400X license is ready. Your previous key is disabled. Activate this new key on one computer." : gift
-    ? "Hi " + name + ", " + gift.from + " sent you Keshav With Velo 400X as a gift."
-    : "Hi " + name + ", thank you for choosing 400X.";
-  const renewal = "If a link expires, sign in at keshavwithvelo.in using your activation email and full license key.";
-  const subject = replacement ? "Your replacement Velo 400X license" : gift ? "A Keshav With Velo 400X gift for you" : "Your Keshav With Velo 400X downloads and license";
-  const activation = "After installation, open the extension in After Effects on your main editing device. Enter the email and key above to activate it.";
-  const deviceTerms = "Each license covers one device. To move your license, choose Missing license at keshavwithvelo.in. To use two computers at the same time, buy a separate license for the second computer.";
-  const terms = "This is a digital product. Sales are final once your license is delivered by email, subject to applicable law. Do not share, resell, leak, modify, or redistribute the extension or included assets.";
+  const subject = replacement
+    ? "Your replacement Velo 400X license"
+    : gift ? "A Velo 400X gift for you" : "Your Velo 400X license and downloads";
+  const heading = replacement ? "Your new key is ready." : gift ? "You’ve got Velo 400X." : "Your license is ready.";
+  const hello = name?.trim() ? "Hi " + name.trim() + ", " : "Hello, ";
+  const greeting = hello + (replacement
+    ? "use this new key to activate Velo 400X. Your previous key is disabled."
+    : gift ? gift.from + " sent you Velo 400X as a gift." : "thanks for choosing Velo 400X.");
+  const choose = "Choose the download that matches your version of After Effects.";
+  const activate = "After installing, open Velo 400X in After Effects and enter the email and key above.";
+  const terms = "Each license covers one computer. You’ll need a separate license to use a second computer at the same time.";
+  const policy = "Sales are final once the license is delivered by email, subject to applicable law. Do not share, resell, modify or redistribute the extension or its assets.";
   const text = [
-    subject, greeting, gift?.message || "", renewal,
-    ...editions.map(e => `400X · After Effects ${e.years}\nDownload: ${e.download}\n` +
-      (e.tutorial ? `Watch tutorial first: ${e.tutorial}` : "Tutorial coming soon.")),
-    `Activation email: ${email}\nActivation key: ${licenseKey}`, activation, "Terms and conditions", deviceTerms, terms
-  ].join("\n\n");
+    heading, greeting, gift?.message,
+    `Activation email: ${email}\nActivation key: ${licenseKey}`,
+    choose,
+    ...editions.map(e => `After Effects ${e.years}\nDownload: ${e.download}\nWatch tutorial: ${e.tutorial}`),
+    activate,
+    `For fresh download links, sign in with your email and full key at ${store}#account`,
+    `Lost your key or switching devices? ${store}#missing-license\nContact support: ${store}contact.html`,
+    terms, policy,
+  ].filter(Boolean).join("\n\n");
 
-  const cards = editions.map(e => `
-    <tr><td style="border-top:1px solid #303030;padding:18px 0">
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
-        <td class="edition-info" valign="middle" style="padding:0 12px 0 0">
-          <div style="color:#bfbfbf;font:600 12px/18px 'Segoe UI',Arial,sans-serif">400X for After Effects</div>
-          <h2 style="color:#fafafa;margin:3px 0;font:normal 31px/1.12 Georgia,serif;letter-spacing:-.8px">${e.years}</h2>
-        </td>
-        <td class="edition-actions" width="228" valign="middle">
-          ${actionButton(e.tutorial, e.tutorial ? "Watch tutorial first" : "Tutorial coming soon", false)}
-          <div aria-hidden="true" style="height:8px;font-size:1px;line-height:8px">&nbsp;</div>
-          ${actionButton(e.download, "Download 400X", true)}
-        </td>
-      </tr></table>
-    </td></tr>`).join("");
-
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>@media(max-width:520px){.edition-info,.edition-actions{display:block!important;width:auto!important}.edition-actions{padding-top:6px!important}.outer-pad{padding:0!important}.sheet{padding:16px!important}}</style></head><body style="margin:0;background:#000">
-    <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">Your 400X downloads, installation guide and activation details are inside.</div>
-    <table role="presentation" width="100%" bgcolor="#000000" cellspacing="0" cellpadding="0" style="font:15px/1.55 'Segoe UI',Helvetica,Arial,sans-serif;color:#ddd">
-      <tr><td class="outer-pad" align="center" style="padding:24px 8px">
-      <table role="presentation" width="100%" bgcolor="#030303" cellspacing="0" cellpadding="0" style="max-width:640px;border:1px solid #303033">
-        <tr><td style="font-size:0"><img src="cid:${coverId}" width="640" alt="Keshav With Velo 400X · After Effects extension" style="display:block;width:100%;height:auto;color:#fff;font:24px Arial,sans-serif"></td></tr>
-        <tr><td class="sheet" style="padding:24px 24px 9px">
-          <h1 style="margin:0 0 6px;color:#fff;font:700 27px/1.15 'SF Pro','SF Pro Display',-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;letter-spacing:-.8px">Choose your edition</h1>
-          <p style="margin:0;color:#c7c7ca">${escapeHtml(greeting)} Pick the years that match your After Effects installation.</p>
-          ${gift?.message ? '<blockquote style="color:#fff;margin:14px 0">' + escapeHtml(gift.message) + "</blockquote>" : ""}
-          <p style="color:#bbb;font-size:13px">${renewal}</p>
-        </td></tr>
-        <tr><td class="sheet" style="padding:10px 24px 2px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0">${cards}</table></td></tr>
-        <tr><td class="sheet" style="padding:12px 24px 24px">
-          <h2 style="color:#fff;margin:4px 0 10px;font-size:20px">Your activation details</h2>
-          <table role="presentation" width="100%" bgcolor="#0c0c0c" cellspacing="0" cellpadding="0" style="border:1px solid #343434;border-radius:6px"><tr><td style="padding:16px;word-break:break-word">
-            <div style="font-size:12px;color:#c2c2c8">Activation email</div>
-            <div style="color:#fff"><a href="mailto:${escapeHtml(email)}" style="color:#ffffff !important;text-decoration:underline"><span style="color:#ffffff">${escapeHtml(email)}</span></a></div>
-            <div style="margin-top:12px;font-size:12px;color:#c2c2c8">Activation key</div>
-            <strong style="font:700 19px/1.5 'SF Pro','SF Pro Display',-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;letter-spacing:.6px;color:#fff">${escapeHtml(licenseKey)}</strong>
-          </td></tr></table>
-          <p style="margin:12px 0 0">${activation}</p>
-        </td></tr>
-        <tr><td bgcolor="#030303" style="border-top:1px solid #303033;padding:18px 22px;color:#b9b9bf;font-size:12px"><h2 style="margin:0 0 10px;color:#f6f4f0;font:700 17px/1.2 Helvetica,Arial,sans-serif">Terms and conditions</h2>
-          <p style="margin:0 0 10px;border-left:2px solid #ff393e;padding-left:12px;font-size:14px;color:#ededee">${deviceTerms}</p>
-          ${terms}</td></tr>
-      </table></td></tr></table></body></html>`;
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="x-apple-disable-message-reformatting">
+  <title>${escapeHtml(subject)}</title>
+  <style>
+    @media only screen and (max-width:540px) {
+      .outer {padding:10px 8px!important}
+      .content {padding:24px 20px 20px!important}
+      .intro {font-size:27px!important;line-height:32px!important;letter-spacing:-.9px!important}
+      .license {padding:16px!important}
+      .key {font-size:20px!important;letter-spacing:0!important}
+      .app-name {display:none!important}
+      .ae {width:54px!important}
+      .download {padding:12px 16px!important;font-size:14px!important}
+      .legal {padding:18px 12px!important}
+    }
+    @media only screen and (max-width:385px) {
+      .ae {display:none!important}
+      .key {font-size:17px!important}
+      .download {padding:12px!important}
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background:#f5f5f7;color:#19191d;-webkit-text-size-adjust:100%">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">Your activation details, downloads and setup videos for After Effects 2019–2027 are inside. Keep this email for future installs.</div>
+  <table ${table} width="100%" bgcolor="#f5f5f7"><tr><td class="outer" align="center" style="padding:30px 12px 14px">
+    <!--[if mso]><table role="presentation" width="640" align="center"><tr><td><![endif]-->
+    <table ${table} width="100%" style="max-width:640px;table-layout:fixed">
+      <tr><td bgcolor="#0b0b0c" style="border-radius:24px 24px 0 0">
+        <img alt="Keshav With Velo — Velo 400X for Adobe After Effects" src="cid:${coverId}" width="640" style="width:100%;max-width:640px;display:block;height:auto;border:0;border-radius:24px 24px 0 0;color:#ffffff;font:600 18px/34px ${font}">
+      </td></tr>
+      <tr><td class="content" align="left" bgcolor="#ffffff" style="padding:32px 40px 26px;border-radius:0 0 24px 24px;font:16px/24px ${font};color:#1d1d1f;word-wrap:break-word">
+        <h1 class="intro" style="margin:0;font:700 34px/40px ${font};letter-spacing:-1.25px">${heading}</h1>
+        <p style="margin:7px 0 22px;color:#53535d">${escapeHtml(greeting).replace("Velo 400X", "Velo&nbsp;400X")}</p>
+        ${gift?.message ? `<p style="margin:0 0 22px;border-left:3px solid #e7183d;padding-left:14px;word-break:break-word">${escapeHtml(gift.message).replace(/\r?\n/g, "<br>")}</p>` : ""}
+        <table ${table} width="100%" style="table-layout:fixed"><tr>
+          <td class="license" bgcolor="#f5f5f7" style="border-radius:16px;padding:19px 22px;font-family:${font}">
+            <div style="font-size:13px;line-height:18px;font-weight:600;color:#595961">License key</div>
+            <div class="key" dir="ltr" style="margin:4px 0 14px;color:#141417;font:700 25px/1.25 'SFMono-Regular',Consolas,'Liberation Mono',monospace;letter-spacing:.45px;-webkit-user-select:all;user-select:all;overflow-wrap:anywhere">${escapeHtml(licenseKey)}</div>
+            <div style="border-top:1px solid #dfdfe5;padding-top:13px;font-size:13px;line-height:18px;font-weight:600;color:#595961">Activation email</div>
+            <div style="margin-top:3px;font-size:16px;line-height:22px;color:#19191d;word-break:break-all"><a href="mailto:${escapeHtml(email)}" style="text-decoration:none;color:#19191d">${escapeHtml(email)}</a></div>
+          </td>
+        </tr></table>
+        <h2 style="margin:28px 0 5px;font:700 24px/29px ${font};letter-spacing:-.7px">Download Velo 400X</h2>
+        <p style="margin:0;color:#55555e;font-size:15px;line-height:22px">${choose}</p>
+        <table ${table} width="100%">${editions.map(editionRow).join("")}</table>
+        <p style="border-top:1px solid #e6e6ec;margin:0;padding-top:19px;color:#53535d;font:15px/22px ${font}">${activate}</p>
+        <p style="margin:9px 0 0;font-size:14px;line-height:21px;color:#53535d">Link expired? Get a fresh link in <a href="${store}#account" style="${linkStyle}">My account&nbsp;&#8250;</a></p>
+      </td></tr>
+      <tr><td class="legal" align="center" style="padding:21px 28px;color:#686870;font:12px/18px ${font}">
+        <p style="margin:0 0 12px;font-size:14px;line-height:22px">
+          <a href="${store}#missing-license" style="color:#36363d;text-decoration:none;font-weight:600">License help</a>
+          &nbsp;&nbsp;·&nbsp;&nbsp;
+          <a href="${store}contact.html" style="color:#36363d;text-decoration:none;font-weight:600">Contact support</a>
+        </p>
+        <p style="margin:0 0 7px">${terms} <a href="${store}#missing-license" style="color:#53535d">Switch devices</a></p>
+        <p style="margin:0">${policy}</p>
+      </td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr></table>
+</body></html>`;
   return { subject, text, html };
 }
 

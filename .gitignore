@@ -37,3 +37,4 @@ logs/
 # Private API releases and online backups
 backend/.store-releases/
 backend/.store-deploy.lock
+/studio/email-review/

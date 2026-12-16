@@ -19,7 +19,24 @@ const root = "http://127.0.0.1:8080/";
         click = (sel) => page.locator(sel).first().click(),
         size = (width, height) => page.setViewportSize({ width, height });
       await page.emulateMedia({ reducedMotion: "no-preference" });
-      await page.goto(root);
+      await page.goto(root, { waitUntil: "domcontentloaded" });
+      if (mode !== "admin") {
+        const opening = await page.evaluate(() => {
+          const turns = document.getAnimations().filter((animation) => animation.id === "velo-opening-turn");
+          return turns.map(({ effect }) => ({
+            hero: effect.target.matches("#workflow .body3d"),
+            poses: effect.getKeyframes().map((frame) => frame.transform),
+            iterations: effect.getTiming().iterations,
+          }));
+        });
+        assert.deepEqual(opening, [{ hero: true, poses: ["rotateY(0deg)", "rotateY(360deg)"], iterations: 1 }]);
+        await page.waitForFunction(() => document.querySelector("#workflow .drift").classList.contains("moving"));
+        assert.equal(
+          await page.locator("#workflow .body3d").evaluate((node) => new DOMMatrix(getComputedStyle(node).transform).isIdentity),
+          true,
+        );
+        console.log(mode, "single 360° opening turn and front-facing finish verified");
+      }
       await page.evaluate(() => document.fonts.ready);
       await wait();
       if (mode === "desktop") {

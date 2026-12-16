@@ -355,6 +355,7 @@ test("store accounts, news, reviews and edition management", async (t) => {
       const message = { subject: "Product launch", body: "Hello <b>there</b>" };
       const preview = await json("admin/campaigns/preview", message, admin);
       assert.match(preview.html, /&lt;b&gt;/);
+      assert.match(preview.html, /favicon-96x96\.png/);
       assert.equal(sent.length, 0);
       await deliverCampaigns();
       await deliverCampaigns();

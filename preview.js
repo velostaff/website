@@ -112,8 +112,9 @@
       body = find(".body3d"),
       orbit = find(".orbit"),
       drift = find(".drift");
-    let rx = -3,
-      ry = -13,
+    const hero = !!root.closest("#workflow");
+    let rx = hero ? 0 : -3,
+      ry = hero ? 0 : -13,
       drag,
       blocked = false,
       frame,
@@ -141,13 +142,36 @@
       },
       true,
     );
-    // The idle pose is separate from the user's accumulated drag rotation.
+    // Turn the whole case about its centre once, before starting the gentle idle motion.
+    // Both ends match the hero's resting transform, so handing back to drag doesn't jump.
     const motionButton = find(".motion-toggle");
     let motionEnabled = !reduced.matches,
-      resumeTimer;
+      resumeTimer,
+      turn;
+    function syncMotion() {
+      drift.classList.toggle("moving", motionEnabled && !turn);
+      if (!turn) return;
+      if (motionEnabled && visible && !document.hidden && !drag) turn.play();
+      else turn.pause();
+    }
+    function endTurn() {
+      if (!turn) return;
+      turn.cancel();
+      turn = null;
+      syncMotion();
+    }
+    if (hero && motionEnabled && body.animate) {
+      turn = body.animate(
+        { transform: ["rotateY(0deg)", "rotateY(360deg)"] },
+        { id: "velo-opening-turn", delay: 160, duration: 2200, easing: "cubic-bezier(.42,0,.32,1)" },
+      );
+      turn.onfinish = endTurn;
+      document.addEventListener("visibilitychange", syncMotion);
+    }
     function setMotion(enabled) {
       motionEnabled = enabled;
-      drift.classList.toggle("moving", enabled);
+      if (reduced.matches) endTurn();
+      syncMotion();
       motionButton.innerHTML = icon(enabled ? "pause" : "play");
       motionButton.setAttribute("aria-label", enabled ? "Pause panel motion" : "Play panel motion");
       if (!enabled) body.style.removeProperty("rotate");
@@ -160,17 +184,21 @@
     setMotion(motionEnabled);
     motionButton.onclick = () => setMotion(!motionEnabled);
     reduced.addEventListener("change", () => setMotion(!reduced.matches));
-    orbit.addEventListener("wheel", hold, { passive: true });
+    orbit.addEventListener("wheel", () => {
+      endTurn();
+      hold();
+    }, { passive: true });
     orbit.addEventListener("scroll", hold, true);
 
     orbit.addEventListener("pointermove", (e) => {
-      if (!motionEnabled || e.pointerType !== "mouse" || e.buttons || drag) return;
+      if (turn || !motionEnabled || e.pointerType !== "mouse" || e.buttons || drag) return;
       const rect = orbit.getBoundingClientRect();
       hold();
       const offset = (e.clientX - rect.left) / rect.width - 0.5;
       body.style.rotate = "y " + (offset * 6.12).toFixed(2) + "deg";
     });
     find(".reset-rotation").onclick = () => {
+      endTurn();
       rx = ry = 0;
       hold();
       body.style.removeProperty("rotate");
@@ -184,6 +212,7 @@
       }
       if (!e.key.startsWith("Arrow") || e.target.matches("input,textarea,select")) return;
       e.preventDefault();
+      endTurn();
       hold();
       ry += e.key === "ArrowLeft" ? -15 : e.key === "ArrowRight" ? 15 : 0;
       rx += e.key === "ArrowUp" ? 15 : e.key === "ArrowDown" ? -15 : 0;
@@ -200,7 +229,9 @@
       const scroller = e.target.closest(".kw-page");
       const scrollable =
         e.pointerType !== "mouse" && scroller && scroller.scrollHeight > scroller.clientHeight + 1;
-      drag = { x: e.clientX, y: e.clientY, rx, ry, id: e.pointerId, scrollable };
+      turn?.pause();
+      const angle = turn ? 360 * (turn.effect.getComputedTiming().progress ?? 0) : ry;
+      drag = { x: e.clientX, y: e.clientY, rx, ry: angle, id: e.pointerId, scrollable };
     };
     orbit.onpointermove = (e) => {
       if (!drag || drag.id !== e.pointerId) return;
@@ -209,9 +240,11 @@
       if (!blocked && Math.hypot(x, y) < 5) return;
       if (!blocked && drag.scrollable && Math.abs(y) >= Math.abs(x)) {
         drag = null;
+        endTurn();
         return;
       }
       if (!blocked) {
+        endTurn();
         orbit.setPointerCapture(e.pointerId);
         orbit.classList.add("dragging");
       }
@@ -223,6 +256,7 @@
     function endDrag(e) {
       if (!drag || drag.id !== e.pointerId) return;
       drag = null;
+      syncMotion();
       hold();
       orbit.classList.remove("dragging");
       if (blocked)
@@ -237,11 +271,15 @@
     };
     orbit.onpointerleave = () => {
       body.style.removeProperty("rotate");
-      if (!blocked) drag = null;
+      if (!blocked && drag) {
+        drag = null;
+        syncMotion();
+      }
     };
     const timer = find("time");
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
+      syncMotion();
       drift.classList.toggle("in-view", visible);
       if (!visible) {
         cancelAnimationFrame(frame);

@@ -140,6 +140,23 @@ test("store purchase and private delivery", async (t) => {
   const key = mail.text.match(/Activation key: (\S+)/)[1];
   const creds = { email: gift.email, licenseKey: key };
   const links = mail.text.match(/http:\/\/127\.0\.0\.1:\d+\/api\/download-link\?token=[\w-]+/g);
+  await t.test("license mail pairs both private downloads with their own tutorials and embeds the cover", () => {
+    const tutorials = [
+      "https://youtu.be/nGN_s6YI5pI?si=62gdWZ9ypomx_JeY",
+      "https://www.youtube.com/watch?v=veyYMmHpWeM",
+    ];
+    const actions = [...mail.html.matchAll(/href="([^"]+)" aria-label="(?:Watch|Download)/g)];
+    assert.deepEqual(actions.map(match => match[1]), [tutorials[0], links[0], tutorials[1], links[1]]);
+    for (const url of tutorials) assert.ok(mail.text.includes(url));
+    assert.doesNotMatch(mail.html, /coming soon/i);
+    assert.ok(mail.html.includes(">" + key + "</div>"));
+    assert.ok(!mail.subject.includes(key));
+    assert.ok(![...mail.html.matchAll(/href="([^"]+)"/g)].some(match => match[1].includes(key)));
+    assert.equal(mail.attachments.length, 1);
+    assert.ok(mail.html.includes('src="cid:' + mail.attachments[0].content_id + '"'));
+    const cover = Buffer.from(mail.attachments[0].content, "base64");
+    assert.equal(cover.readUInt16BE(0), 0xffd8);
+  });
   await t.test("edition-specific email links, no redirects and range support", async () => {
     assert.equal(links.length, 2);
     for (const [i, edition] of ["legacy", "current"].entries()) {

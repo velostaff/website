@@ -11,7 +11,7 @@ import { validate } from "../middleware/validate.js";
 import { customerAccessSchema } from "../schemas.js";
 import { hashLicenseKey } from "../utils/license.js";
 import { authorizedLicense } from "../utils/downloadLink.js";
-import { sendWithResend, sendWithSmtp } from "../services/emailService.js";
+import { mailBrand, sendWithResend, sendWithSmtp } from "../services/emailService.js";
 
 export const community = express.Router();
 export const manageCommunity = express.Router();
@@ -194,7 +194,7 @@ function compose(subject, body, link) {
     cover: false,
     subject,
     text: subject + "\n\n" + body + "\n\nVisit https://keshavwithvelo.in\nUnsubscribe " + link,
-    html: `<div style="font:16px/1.55 Arial;color:#19191c;max-width:540px;margin:auto;padding:32px"><b style="color:#d31030">KESHAV WITH VELO</b><h1 style="line-height:1.15">${escape(subject)}</h1><p>${escape(body).replaceAll("\n", "<br>")}</p><p><a style="color:#c61332" href="https://keshavwithvelo.in/">Visit the store →</a></p><small>Velo product updates · <a href="${escape(link)}">Unsubscribe</a></small></div>`,
+    html: `<div style="font:16px/1.55 Arial;color:#19191c;max-width:540px;margin:auto;padding:32px">${mailBrand}<h1 style="line-height:1.15">${escape(subject)}</h1><p>${escape(body).replaceAll("\n", "<br>")}</p><p><a style="color:#c61332" href="https://keshavwithvelo.in/">Visit the store →</a></p><small>Velo product updates · <a href="${escape(link)}">Unsubscribe</a></small></div>`,
   };
 }
 export function releaseMessage(edition, version, notes) {

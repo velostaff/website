@@ -524,6 +524,15 @@ details p {
 .questions {
   min-width: 0;
 }
+.setup-videos {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 24px;
+  padding-bottom: 12px;
+}
+.setup-videos .watch {
+  margin-bottom: 0;
+}
 details:last-child {
   border-bottom: 1px solid var(--rule);
 }
@@ -672,8 +681,32 @@ dialog::backdrop {
 #editions {
   margin-top: 14px;
 }
+#editions > div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid #e6e6ec;
+}
+#editions strong {
+  font-size: 16px;
+  letter-spacing: -.025em;
+}
+.edition-guide {
+  display: block;
+  padding: 5px 0;
+  font-weight: 500;
+}
+.edition-guide:hover {
+  text-decoration: underline;
+}
 #editions button {
-  margin-top: 14px;
+  width: auto;
+  min-height: 44px;
+  padding: 0 clamp(10px, 4vw, 21px);
+  border-radius: 99px;
+  font-size: 14px;
 }
 #who,
 #receipt strong {

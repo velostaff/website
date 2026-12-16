@@ -7,7 +7,7 @@ import { db } from "../db/connection.js";
 import { blockMongoLicense, isMongoBackupEnabled, mirrorPurchase } from "../db/mongoBackup.js";
 import { validate } from "../middleware/validate.js";
 import { customerAccessSchema } from "../schemas.js";
-import { sendPurchaseEmail, sendWithResend, sendWithSmtp } from "../services/emailService.js";
+import { sendPurchaseEmail, mailBrand, sendWithResend, sendWithSmtp } from "../services/emailService.js";
 import { createReplacementOrder, replacementPrice } from "../services/paymentService.js";
 import {
   generateLicenseKey,
@@ -80,7 +80,7 @@ async function sendCode(email, code, kind) {
     email,
     subject: "Verify your Velo 400X replacement request",
     text,
-    html: "<p>" + text + "</p>",
+    html: `<div style="max-width:540px;margin:auto;padding:28px;font:16px/1.5 Arial,sans-serif;color:#19191d">${mailBrand}<p>${text}</p></div>`,
     cover: false,
   };
   try {

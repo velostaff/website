@@ -678,9 +678,9 @@ html:has(dialog[open]) #concierge,
   place-items: center;
   margin: 0 auto 18px;
   border-radius: 19px;
-  border: 1px solid #ff849838;
-  background: linear-gradient(145deg, #ed233d, #a00821);
-  box-shadow: 0 9px 26px #9f092839;
+  border: 1px solid #ffffff24;
+  background: linear-gradient(145deg, #27272c, #101014);
+  box-shadow: 0 9px 24px #0004;
 }
 #chatGate h3 {
   font-size: 24px;

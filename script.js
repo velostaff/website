@@ -274,6 +274,7 @@
         currency: order.currency,
         order_id: order.orderId,
         name: "Keshav With Velo",
+        image: new URL("/favicon-192x192.png?v=kv1", location.origin).href,
         description: order.description,
         prefill: buyer,
         theme: { color: "#ed1636" },
@@ -394,9 +395,24 @@
     }
   };
   product.editions.forEach((edition) => {
+    const row = document.createElement("div");
+    const info = document.createElement("div");
+    const name = "AE " + edition.label;
+    const label = document.createElement("strong");
+    label.textContent = name;
+    info.append(label);
+    const video = $('.setup-videos [data-tutorial="' + edition.id + '"]');
+    if (video) {
+      const guide = video.cloneNode(false);
+      guide.className = "edition-guide";
+      guide.textContent = "Watch tutorial ›";
+      guide.setAttribute("aria-label", "Watch tutorial for " + name);
+      info.append(guide);
+    }
     const button = document.createElement("button");
     button.className = "button blue";
-    button.textContent = "Download for AE " + edition.label;
+    button.textContent = "Download ↓";
+    button.setAttribute("aria-label", "Download for " + name);
     button.onclick = async () => {
       const session = access;
       button.disabled = true;
@@ -413,7 +429,8 @@
         button.disabled = false;
       }
     };
-    $("#editions").append(button);
+    row.append(info, button);
+    $("#editions").append(row);
   });
   $("#logout").onclick = () => {
     access = null;
@@ -627,6 +644,10 @@
       id = url.searchParams.get("v") || url.pathname.split("/").pop();
     }
     if (/^[\w-]{11}$/.test(id)) {
+      if ($$(".setup-videos [data-tutorial]").some((link) => {
+        const video = new URL(link.href);
+        return (video.searchParams.get("v") || video.pathname.slice(1)) === id;
+      })) return;
       $("#tutorialLink").href = "https://www.youtube.com/watch?v=" + id;
       $("#tutorialLink").hidden = false;
     }

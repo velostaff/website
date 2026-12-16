@@ -166,6 +166,7 @@ test("license replacement", async (t) => {
       const oldLink = downloadUrl(old.license_hash, "current");
       const { challenge } = await ask(email.toUpperCase(), "transfer", key.toLowerCase());
       assert.equal(messages.at(-1).to, email);
+      assert.match(messages.at(-1).html, /favicon-96x96\.png/);
       assert.ok(!messages.at(-1).text.includes(key));
       const submittedCode = code();
       const response = await verify(challenge, submittedCode);
