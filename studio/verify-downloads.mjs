@@ -18,7 +18,8 @@ try {
   await page.route("**/*", (route) => {
     const url = route.request().url();
     if (url.startsWith(site + "/")) return route.continue();
-    if (url === legacy || url.startsWith("https://drive.google.com/uc?"))
+    if (url.startsWith("https://drive.google.com/")) return route.fulfill({ status: 204 });
+    if (url === legacy)
       return route.fulfill({
         headers: { "Content-Disposition": 'attachment; filename="test.zip"' },
         contentType: "application/zip",
@@ -55,11 +56,24 @@ try {
     return file.url();
   };
   assert.equal(await download(page.getByRole("button", { name: "Download for AE 2019–2022" })), legacy);
-  for (const path of ["file/d/demo_file-1/view?usp=sharing&", "open?id=demo_file-1&", "uc?id=demo_file-1&"]) {
-    driveUrl = "https://drive.google.com/" + path + "resourcekey=test-key";
-    assert.equal(await download(current), "https://drive.google.com/uc?export=download&id=demo_file-1&resourcekey=test-key");
+  const drive = "https://drive.google.com/";
+  const pages = [
+    "file/d/demo_file-1/view?usp=sharing&resourcekey=test-key",
+    "open?id=demo_file-1&resourcekey=test-key",
+    "drive/folders/demo?usp=sharing",
+    "drive/u/0/folders/demo",
+    "uc?export=download&id=demo_file-1&resourcekey=test-key",
+  ];
+  for (const path of pages) {
+    driveUrl = drive + path;
+    const [request] = await Promise.all([
+      page.waitForRequest((r) => r.isNavigationRequest() && r.url().startsWith(drive)),
+      current.click(),
+    ]);
+    const expected = path.startsWith("uc?") ? "file/d/demo_file-1/view?resourcekey=test-key" : path;
+    assert.equal(request.url(), drive + expected);
   }
-  for (const invalid of ["https://drive.google.com/drive/folders/demo", "https://drive.google.com.invalid/file/d/demo"]) {
+  for (const invalid of [drive + "uc?id=bad/path", "https://drive.google.com.invalid/file/d/demo"]) {
     driveUrl = invalid;
     await current.click();
     await page.waitForSelector("#loginStatus:text('Download unavailable')");
@@ -67,8 +81,8 @@ try {
   denied = true;
   await current.click();
   await page.waitForSelector("#loginStatus:text('License unavailable')");
-  assert.deepEqual(requests, ["customer-download/legacy", ...Array(6).fill("customer-download/drive")]);
-  console.log("PASS · both edition buttons, file links, license denial, invalid hosts and folders");
+  assert.deepEqual(requests, ["customer-download/legacy", ...Array(pages.length + 3).fill("customer-download/drive")]);
+  console.log("PASS · legacy download, Drive file and folder pages, license denial and invalid URLs");
 } finally {
   await browser.close();
   server.close();

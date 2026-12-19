@@ -394,8 +394,8 @@
       $("button", login).disabled = false;
     }
   };
-  // Only request the file after license verification. Keep the file ID out of the catalogue.
-  function currentDownload(sharedLink) {
+  // Request the shared page only after license verification.
+  function currentDrivePage(sharedLink) {
     const unavailable = new Error("Download unavailable. Please contact support.");
     let source;
     try {
@@ -405,16 +405,17 @@
     }
     if (source.origin !== "https://drive.google.com" || source.username || source.password)
       throw unavailable;
-    const id = ["/open", "/uc"].includes(source.pathname)
-      ? source.searchParams.get("id")
-      : source.pathname.match(/^\/file\/d\/([\w-]+)(?:\/|$)/)?.[1];
+    // Keep shared file and folder links intact. A direct /uc link needs a viewer URL.
+    if (/^\/(?:file\/d|drive\/(?:u\/\d+\/)?folders)\/[\w-]+(?:\/|$)/.test(source.pathname))
+      return source;
+    const id = source.searchParams.get("id");
     if (!id || !/^[\w-]+$/.test(id)) throw unavailable;
-
-    const download = new URL("https://drive.google.com/uc?export=download");
-    download.searchParams.set("id", id);
+    if (source.pathname === "/open") return source;
+    if (source.pathname !== "/uc") throw unavailable;
+    const viewer = new URL("/file/d/" + id + "/view", source);
     const resourceKey = source.searchParams.get("resourcekey") || source.searchParams.get("resourceKey");
-    if (resourceKey) download.searchParams.set("resourcekey", resourceKey);
-    return download;
+    if (resourceKey) viewer.searchParams.set("resourcekey", resourceKey);
+    return viewer;
   }
   product.editions.forEach((edition) => {
     const row = document.createElement("div");
@@ -442,7 +443,7 @@
       try {
         const current = edition.id === "current";
         const result = await api("customer-download/" + (current ? "drive" : edition.id), session);
-        const url = current ? currentDownload(result.driveUrl) : new URL(result.downloadUrl);
+        const url = current ? currentDrivePage(result.driveUrl) : new URL(result.downloadUrl);
         if (!current && (url.origin !== base || url.pathname !== "/api/download-link"))
           throw new Error("Invalid download response.");
         if (access === session) location.assign(url.href);
