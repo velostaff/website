@@ -1,5 +1,5 @@
 // This check does not submit customer data, create orders, or send mail.
-import { setTimeout as wait } from "node:timers/promises";
+import { verifyAdmin, waitForHealth } from "./verify-http.mjs";
 import assert from "node:assert/strict";
 
 const base = process.argv[2] || "https://api.keshavwithvelo.in";
@@ -22,16 +22,13 @@ async function call(path, origin, method = "GET") {
 }
 
 const store = "https://keshavwithvelo.in";
-for (let i = 0; i < 15; i++) {
-  try {
-    const health = await call("health", store);
-    assert.equal(health.storeApi, 2, "Old API is still running");
-    break;
-  } catch (error) {
-    if (i === 14) throw error;
-    await wait(1000);
-  }
+await waitForHealth(() => call("health", store));
+if (process.argv[3] === "--health-only") {
+  console.log("Previous API health check passed.");
+  process.exit(0);
 }
+await verifyAdmin(base);
+console.log("API and admin files match the release at", base);
 for (const origin of [
   store,
   "https://keshavwithvelo.pages.dev",

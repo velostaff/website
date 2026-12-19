@@ -355,3 +355,23 @@ test("24h traffic splits IST clock hours, drops expired minutes and stays separa
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM traffic_totals WHERE unit IN ('hour','minute')").get().n,0);
   assert.deepEqual(totals(tracker.report("7d")),[5,6]);
 });
+
+test("deployment waits for a slow listener and rejects stale or missing admin files", async () => {
+  const { waitForHealth, rehearseHttp } = await import("../ops/verify-http.mjs");
+  let count = 0;
+  await waitForHealth(async () => {
+    if (++count < 18) throw new Error("ECONNREFUSED");
+    return { storeApi: 2 };
+  }, 3000, 2);
+  assert.equal(count, 18);
+  await assert.rejects(waitForHealth(async () => ({ storeApi: 1 }), 0), /Unexpected API/);
+  const app = express();
+  let stale = false;
+  app.get("/api/health", (_req, res) => res.json({ storeApi: 2 }));
+  await assert.rejects(rehearseHttp(app), /Admin release mismatch/);
+  app.get("/admin/traffic-admin.js", (_req, res, next) => stale ? res.send("old") : next());
+  app.use("/admin", express.static(join(import.meta.dirname, "../admin")));
+  await rehearseHttp(app);
+  stale = true;
+  await assert.rejects(rehearseHttp(app), /traffic-admin\.js/);
+});

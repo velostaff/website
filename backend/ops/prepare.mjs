@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import Database from "better-sqlite3";
 import dotenv from "dotenv";
 import { remoteLink } from "../src/utils/remoteEditions.js";
+import { rehearseHttp } from "./verify-http.mjs";
 import { verifyLicenseSnapshot } from "./verify-licenses.mjs";
 
 const release = resolve(import.meta.dirname, "..");
@@ -151,12 +152,12 @@ async function prepare() {
     previous.hashLicenseKey(sample) === updated.hashLicenseKey(sample),
     "License hashing changed.",
   );
-  await import("../src/db/init.js");
+  const { app } = await import("../src/app.js");
   const { db } = await import("../src/db/connection.js");
   const { editionPath } = await import("../src/utils/downloadLink.js");
-  await import("../src/routes/publicRoutes.js");
-  await import("../src/routes/adminRoutes.js");
   try {
+    await rehearseHttp(app);
+    console.log("API health and admin assets verified on an isolated local port.");
     requireCheck(db.pragma("quick_check", { simple: true }) === "ok", "SQLite integrity check failed.");
     db.prepare("ATTACH DATABASE ? AS old").run(file("before.sqlite"));
     for (const table of ["licenses", "users", "devices", "purchases", "admins"]) {
