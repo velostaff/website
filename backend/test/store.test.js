@@ -138,6 +138,9 @@ test("store purchase and private delivery", async (t) => {
     await post("purchase", purchase("pay_1"), 409);
   });
   const key = mail.text.match(/Activation key: (\S+)/)[1];
+  const saved = db.prepare("SELECT sealed, source FROM admin_license_keys").get();
+  assert.equal(saved.source, "purchase");
+  assert.ok(!saved.sealed.includes(key));
   const creds = { email: gift.email, licenseKey: key };
   const links = mail.text.match(/http:\/\/127\.0\.0\.1:\d+\/api\/download-link\?token=[\w-]+/g);
   await t.test("license mail pairs both private downloads with their own tutorials and embeds the cover", () => {
@@ -256,6 +259,32 @@ test("store purchase and private delivery", async (t) => {
     }
     assert.equal(mail.to, gift.email);
     await post("purchase", purchase("pay_pending"), 409);
+  });
+  await t.test("INR 99 VPS Standard self purchase stays valid after a year on one device", async (t) => {
+    const { config } = await import("../src/config.js");
+    const { hashLicenseKey } = await import("../src/utils/license.js");
+    const original = config.licenseExpiryDays;
+    t.after(() => { config.licenseExpiryDays = original; });
+    config.licenseExpiryDays = 0;
+    const { order: created } = await post("razorpay/order", { ...buyer, productId, plan: "India Launch" }, 201);
+    assert.equal(created.amount, 9900);
+    assert.equal(created.currency, "INR");
+    const result = await post("purchase", purchase("pay_self_india"), 201);
+    assert.equal(result.gift, false);
+    assert.equal(mail.to, buyer.email);
+    const licenseKey = mail.text.match(/Activation key: (\S+)/)[1];
+    const license = db.prepare("SELECT * FROM licenses WHERE license_hash=?").get(hashLicenseKey(licenseKey));
+    assert.equal(license.license_type, "standard");
+    assert.equal(license.expiry_date, null);
+    const activation = { email: buyer.email, licenseKey, deviceFingerprint: "paid-example-device-one" };
+    await post("activate", activation);
+    const later = Date.now() + 370 * 86400000;
+    t.mock.method(Date, "now", () => later);
+    assert.deepEqual(await post("verify-license", activation), {
+      status: "valid", licenseType: "standard", expiryDate: null,
+    });
+    await post("activate", { ...activation, deviceFingerprint: "paid-example-device-two" }, 409);
+    assert.equal((await post("verify-license", activation)).status, "valid");
   });
   await t.test("international self purchase and missing delivery files", async () => {
     const { order: created } = await post(

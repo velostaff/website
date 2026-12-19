@@ -1,3 +1,4 @@
+import { rememberKey } from "../services/adminKeys.js";
 import crypto from "node:crypto";
 import express from "express";
 import { db } from "../db/connection.js";
@@ -179,7 +180,7 @@ function createLicenseForUser(userId, licenseType, expiryDays = config.licenseEx
     const hash = hashLicenseKey(key);
 
     try {
-      db.prepare(
+      const inserted = db.prepare(
         `
         INSERT INTO licenses (license_hash, license_hint, user_id, status, expiry_date, license_type)
         VALUES (?, ?, ?, 'inactive', ?, ?)
@@ -192,6 +193,7 @@ function createLicenseForUser(userId, licenseType, expiryDays = config.licenseEx
         licenseType,
       );
 
+      rememberKey(inserted.lastInsertRowid, key, "purchase");
       return key;
     } catch (error) {
       if (!String(error.message).includes("UNIQUE")) throw error;

@@ -1,25 +1,24 @@
 (() => {
   "use strict";
-  if (/^[a-f0-9]{8}\.keshavwithvelo\.pages\.dev$/.test(location.hostname)) {
+  if (/^(?:(?:www\.)?keshavwithvelo\.in|(?:[a-f0-9]{8}\.)?keshavwithvelo\.pages\.dev)$/.test(location.hostname)) {
     location.replace("https://api.keshavwithvelo.in/admin/");
     return;
   }
   const $ = (s) => document.querySelector(s);
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
-  const origin = local
-    ? location.port === "4000"
-      ? location.origin
-      : "http://127.0.0.1:4000"
-    : "https://api.keshavwithvelo.in";
+  const localApi = "http://127.0.0.1:4000".replace("127.0.0.1", location.hostname);
+  const directApi = local && location.port === new URL(localApi).port;
+  const origin = local ? (directApi ? location.origin : localApi) : "https://api.keshavwithvelo.in";
   if (local) {
     $("#liveChoice").hidden = false;
     $("#site").insertAdjacentHTML("beforebegin", '<small class="preview-label">Local preview</small>');
-    $("#site").href = location.port === "4000" ? "http://127.0.0.1:8080/" : "/";
+    $("#site").href = directApi ? "http://127.0.0.1:8080/" : "/";
   }
   const app = $("#workspace"),
     login = $("#login");
   let token = sessionStorage.getItem("velo.admin"),
     current = "Overview",
+    standardDays = null,
     revision = 0,
     timeout;
   function notice(text, bad = false) {
@@ -31,7 +30,13 @@
     timeout = setTimeout(() => (node.hidden = true), bad ? 9000 : 4500);
   }
   function logout() {
+    traffic?.stop();
     revision++;
+    clearTimeout(searchDelay);
+    loadController?.abort();
+    listing = null;
+    standardDays = null;
+    dismiss();
     token = null;
     sessionStorage.removeItem("velo.admin");
     sessionStorage.removeItem("velo.section");
@@ -39,10 +44,11 @@
     loadLogin();
     $("#desk").hidden = $("#signout").hidden = true;
   }
-  async function api(path, data, method = data ? "POST" : "GET", auth = token) {
+  async function api(path, data, method = data ? "POST" : "GET", auth = token, signal) {
     const blob = data instanceof File;
     const res = await fetch(origin + "/api/admin/" + path, {
       method,
+      signal: signal ?? (method === "GET" || ["login","dev-login"].includes(path) ? AbortSignal.timeout(12000) : undefined),
       cache: "no-store",
       headers: {
         ...(auth ? { Authorization: "Bearer " + auth } : {}),
@@ -50,11 +56,16 @@
       },
       body: data ? (blob ? data : JSON.stringify(data)) : undefined,
     });
+    if (res.status === 429 && !res.headers.get("content-type")?.includes("application/json")) {
+      const seconds = Number(res.headers.get("retry-after"));
+      throw Error(seconds > 0 ? "Request limit reached. Retry in " + Math.ceil(seconds / 60) + " min." :
+        "Request limit reached. Please wait a few minutes before retrying.");
+    }
     if (!res.headers.get("content-type")?.includes("application/json"))
       throw Error("Admin API unavailable. Check the server address and reload.");
     const result = await res.json();
     if (!res.ok) {
-      if (res.status === 401 && token) {
+      if (res.status === 401 && token && auth === token) {
         logout();
         throw Error("Session expired. Sign in with your admin credentials.");
       }
@@ -104,7 +115,7 @@
       const [title, description] = {
         preview: [
           "Local admin.",
-          "This preview has its own database. Open the dashboard to test the store with local data.",
+          "Explore the dashboard with local data. Set up local sign-in to view saved keys with a password.",
         ],
         setup: [
           "Local sign-in.",
@@ -112,7 +123,7 @@
         ],
         login: ["Local sign-in.", "Use the email and password set up for this local database."],
         loading: ["Local admin.", "Connecting to the local API…"],
-        offline: ["API offline.", "Start the local license API on port 4000 and retry."],
+        offline: ["API offline.", "Start the local license API and retry."],
       }[next];
       $("#loginTitle").textContent = title;
       $("#loginIntro").textContent = description;
@@ -138,6 +149,12 @@
   $("#retry").onclick = loadLogin;
   $("#configure").onclick = () => showLogin(mode === "preview" ? "setup" : "preview");
   login.oninput = () => $("#confirm").setCustomValidity("");
+  function useAdminSession(result) {
+    const next = result?.token;
+    if (!next) throw Error("The server did not return an admin session.");
+    token = next;
+    sessionStorage.setItem("velo.admin", token);
+  }
   async function signIn(action) {
     if (action === "setup" && login.elements.password.value !== $("#confirm").value) {
       $("#confirm").setCustomValidity("Both local passwords must match.");
@@ -152,9 +169,7 @@
         if (action === "setup") {
           result = await api("local-setup", data, "POST", result.token);
         }
-        if (!result?.token) throw Error("The server did not return an admin session.");
-        token = result.token;
-        sessionStorage.setItem("velo.admin", token);
+        useAdminSession(result);
         login.reset();
         $("#status").hidden = true;
         show("Overview");
@@ -212,35 +227,35 @@
     google: "Google sign-in",
   };
   const pages = {
+    Traffic: async () => '<div class="wide traffic" id="trafficDashboard"></div>',
     async Overview() {
-      const { readiness, counts } = await api("overview");
+      const { readiness, counts, standardDays: days, demo } = await api("overview");
+      rememberDuration(days);
       const stats = [
         ["Paid orders", counts.sales, "Customers"],
         ["Licenses", counts.licenses, "Licenses"],
         ["Subscribers", counts.subscribers, "Updates"],
         ["Pending reviews", counts.pending, "Reviews"],
       ];
-      return `<div class="stats wide">${stats.map(([title, count, page]) => `<button data-action="go" data-route="${page}">${title}<b>${count}</b></button>`).join("")}</div>
-    <article class="feature"><small>Velo 400X</small><h2>Store tools.</h2>
-    <div class="shortcuts">${[
-      ["License search", "Licenses/filter"],
-      ["₹69 replacements", "Replacements"],
-      ["Manual license", "Licenses/manual-license"],
-      ["Maintenance", "Settings/maintenance"],
-      ["Tutorial video", "Settings/tutorial"],
-      ["Versions", "Releases/versions"],
-      ["Upload ZIP", "Releases/upload"],
-      ["Customers", "Customers"],
-      ["Activation attempts", "Activity"],
-    ]
-      .map(([name, path]) => action("go", name, path))
-      .join("")}</div></article>
-    <article><h2>Store setup</h2>${Object.entries(readiness)
-      .map(
-        ([key, value]) =>
-          `<div class="line">${readinessNames[key]}<small class="${value ? "ok" : ""}">${value ? "Configured" : "Missing"}</small></div>`,
-      )
-      .join("")}<p>Checks files and configuration. Test live connections separately.</p></article>`;
+      const tools = [
+        ["Find a license", "Licenses/filter", "search"],
+        ["Create license", "Licenses/manual-license", "add"],
+        ["Replacements", "Replacements", "Replacements"],
+        ["Customers", "Customers", "Customers"],
+        ["Activation attempts", "Activity", "Activity"],
+        ["Upload ZIP", "Releases/upload", "Releases"],
+        ["Versions", "Releases/versions", "Releases"],
+        ["Tutorial video", "Settings/tutorial", "eye"],
+        ["Maintenance", "Settings/maintenance", "Settings"],
+      ];
+      return `${demo ? '<p class="wide sampleNote">Local sample data · Orders and licenses are test records.</p>' : ""}<div class="stats wide">${stats.map(([title,count,page],i) =>
+        `<button data-action="go" data-route="${page}"><span>${icon(i ? page : "receipt")}${title}</span><b>${numberFormat.format(count)}</b>${icon("next")}</button>`).join("")}</div>
+        <article class="feature"><h2>Quick actions</h2>
+        <div class="shortcuts">${tools.map(([label,route,glyph]) =>
+          `<button data-action="go" data-route="${route}">${icon(glyph)}${label}</button>`).join("")}</div></article>
+        <article class="setup"><h2>Store setup</h2>${Object.entries(readiness).map(([key,value]) =>
+          `<div class="line">${safe(readinessNames[key])}${badge(value ? "configured" : "missing")}</div>`
+        ).join("")}<p>Shows configuration only. Live services are checked separately.</p></article>`;
     },
     async Releases() {
       const versions = await api("versions");
@@ -440,50 +455,7 @@
         )
       );
     },
-    async Licenses() {
-      const licenses = await api("licenses");
-      return (
-        form(
-          "manual-license",
-          "Manual license",
-          field("name", "Customer name", "", "text", "required minlength=2 maxlength=80") +
-            field("email", "Activation email", "", "email", "required") +
-            select("licenseType", "License", types) +
-            field("expiryDays", "Days · 0 for permanent", "", "number", "min=0 max=3650") +
-            "<output></output>",
-          "Generate key",
-        ) +
-        "<article><h2>License search</h2>" +
-        field("filter", "Email, name or last four characters", "", "search") +
-        "<p>Verify payment and identity before replacing a key. Manual generation displays the new key once. It does not email the customer.</p></article>" +
-        list(
-          "Licenses",
-          licenses.map((l) => {
-            const path = "licenses/" + l.id;
-            return row(
-              l.name + " · " + l.email,
-              "•••• " +
-                l.license_hint +
-                " · " +
-                l.status +
-                " · " +
-                l.license_type +
-                " · " +
-                (l.expiry_date || "No expiry"),
-              l.retired
-                ? "<small>Replaced</small>"
-                : action(
-                    "change",
-                    l.status === "blocked" ? "Unblock" : "Block",
-                    path + (l.status === "blocked" ? "/unblock" : "/block"),
-                  ) +
-                    action("change", "Reset device", path + "/reset-device") +
-                    action("delete", "Revoke", path),
-            );
-          }),
-        )
-      );
-    },
+    Licenses: null,
     async Replacements() {
       const items = await api("replacements");
       return (
@@ -523,59 +495,440 @@
         )
       );
     },
-    async Customers() {
-      const items = await api("users");
-      return list(
-        "Customers & purchases",
-        items.map((u) =>
-          row(
-            u.name + " · " + u.email,
-            u.license_count +
-              " licenses · " +
-              u.purchase_history
-                .map(
-                  (p) => p.paymentId + " · " + p.amount / 100 + " " + p.currency + " · Email " + p.delivery,
-                )
-                .join(" / "),
-          ),
-        ),
-      );
+    Customers: null,
+    Activity: null,
+  };
+  const icons = {
+    Traffic: "M3 3v18h18 M7 16l4-6 4 3 6-9 M16 4h5v5",
+    Overview: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+    Licenses: "M14.5 15a6.5 6.5 0 1 0-6-6L2 15.5V22h5v-3h3v-3h3z M16 8h.01",
+    Customers: "M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12.5 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M16 3a4 4 0 0 1 0 8 M18 14a5 5 0 0 1 4 5v2",
+    Activity: "M2 12h5l3-9 4 18 3-9h5",
+    Replacements: "M20 4v5h-5 M20 9a8.5 8.5 0 0 0-15-2 M4 20v-5h5 M4 15a8.5 8.5 0 0 0 15 2",
+    Releases: "M12 3l9 5v9l-9 5-9-5V8z M3 8l9 5 9-5 M12 13v9 M7.5 5.5l9 5",
+    Pricing: "M4 4h16 M4 9h16 M7 4h3a5 5 0 0 1 0 10H6l9 8",
+    Coupons: "M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4z M14 5v2m0 4v2m0 4v2",
+    Reviews: "M12 2l3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3L7 14.4l-5.1-5 7-1z",
+    Updates: "M3 5h18v14H3z M3 6l9 7 9-7",
+    Settings: "M3 7h3m5 0h10M6 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 0 0-5 0 M3 17h10m5 0h3 M13 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 0 0-5 0",
+    search: "M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0 M15 15l6 6",
+    next: "M9 6l6 6-6 6", previous: "M15 6l-6 6 6 6",
+    add: "M12 4v16M4 12h16", close: "M6 6l12 12M6 18 18 6",
+    check: "M4 12l5 5 11-11", copy: "M8 8h13v13H8z M16 5V3H3v13h2",
+    eye: "M2 12q10-16 20 0-10 16-20 0 M15 12a3 3 0 1 0-6 0 3 3 0 1 0 6 0",
+    more: "M5 12h.2m6.8 0h.2m6.8 0h.2",
+    refresh: "M20 4v6h-6 M20 10a8.3 8.3 0 1 0-.4 5",
+    receipt: "M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2 M2 9h20 M6 15h3",
+    lock: "M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 15v2",
+  };
+  const icon = (name) => `<svg aria-hidden="true" class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${name === "more" ? 3.5 : 1.75}" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]}"/></svg>`;
+  const traffic = window.createTrafficPanel?.({ api, icon, safe });
+  const descriptions = {
+    Traffic: "Worldwide storefront activity.",
+    Overview: "Store performance and quick actions.",
+    Licenses: "Find an existing key or create a manual license.",
+    Customers: "View purchases, email delivery and linked licenses.",
+    Activity: "Recent extension activation attempts, including failed attempts.",
+    Replacements: "Track lost keys, device transfers and email retries.",
+    Releases: "Manage downloads for both editions of Velo 400X.",
+    Pricing: "Edit plans and availability by payment region.",
+    Coupons: "Create discounts and manage redemption limits.",
+    Reviews: "Moderate reviews from verified customers.",
+    Updates: "Preview, schedule and send product emails.",
+    Settings: "Manage storefront messages, checkout and installation help.",
+  };
+  const groups = {
+    Workspace: ["Overview", "Traffic", "Licenses", "Customers", "Activity", "Replacements"],
+    Store: ["Releases", "Pricing", "Coupons", "Reviews", "Updates", "Settings"],
+  };
+  $("nav").innerHTML = Object.entries(groups).map(([group, pages]) =>
+    `<small>${group}</small>` + pages.map(label =>
+      `<button data-action="go" data-route="${label}">${icon(label)}${label}</button>`
+    ).join("")).join("");
+  $("#reload").innerHTML = icon("refresh") + "<span>Refresh</span>";
+  $("#issue").innerHTML = icon("add") + "Create license";
+  function rememberDuration(days) {
+    if (!token) return;
+    standardDays = Number.isFinite(days) && days >= 0 ? days : null;
+    $("#issue").disabled = standardDays === null;
+    if (current === "Licenses") {
+      $("#description").textContent = standardDays === null
+        ? "Refresh to load the license settings before creating a key."
+        : "Standard · " + (standardDays === 0 ? "No expiry" : standardDays + " days") + " · One device";
+    }
+  }
+  const records = {
+    Licenses: {
+      placeholder: "Name, email or last 4 characters",
+      headings: ["Customer", "License key", "Status", "Plan", "Created", "Actions"],
+      statuses: ["active", "inactive", "blocked", "expired", "replaced"],
+      render: licenseRow,
     },
-    async Activity() {
-      const items = await api("activation-attempts");
-      return list(
-        "Recent activation attempts",
-        items.map((a) =>
-          row(
-            (a.email || "Unknown") + " · " + a.result,
-            [a.created_at, a.license_hint, a.reason].filter(Boolean).join(" · "),
-          ),
-        ),
-      );
+    Customers: {
+      placeholder: "Customer name or email",
+      headings: ["Customer", "Licenses", "Purchases & delivery", "Joined"],
+      render: customerRow,
+    },
+    Activity: {
+      placeholder: "Email, last 4 or reason",
+      headings: ["Activation email", "Key ending", "Result", "Reason", "Time"],
+      statuses: ["success", "failed"],
+      render: a => [
+        safe(a.email || "Unknown"), ending(a.license_hint), badge(a.result), safe(a.reason || "—"), when(a.created_at)
+      ],
     },
   };
-  $("nav").innerHTML = Object.keys(pages)
-    .map((label) => action("go", label, label))
-    .join("");
-  async function show(name) {
+  const dates = new Intl.DateTimeFormat("en-GB", {day:"numeric",month:"short",year:"numeric"});
+  const times = new Intl.DateTimeFormat("en-US", {hour:"numeric",minute:"2-digit"});
+  const date = v => new Date(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(v) ? v.replace(" ","T")+"Z" : v);
+  const when = (v, source) => {
+    const instant = date(v);
+    if (!v || isNaN(instant)) return "—";
+    const label = {manual:"Manual",purchase:"Purchase",replacement:"Replacement"}[source];
+    return `<time datetime="${instant.toISOString()}">${dates.format(instant)}</time>
+      <small>${label ? label + " · " : ""}${times.format(instant)}</small>`;
+  };
+  const ending = v => v ? `<code>•••• ${safe(String(v).slice(-4))}</code>` : "—";
+  const badge = state => `<span class="badge" data-state="${safe(state)}">${safe(state)}</span>`;
+  const numberFormat = new Intl.NumberFormat("en-IN");
+  const customer = row => {
+    const initials = (row.name || row.email || "?").trim().split(/\s+/).slice(0,2).map(w => w[0]).join("");
+    return `<div class="person"><span class="avatar" aria-hidden="true">${safe(initials)}</span><div><b>${safe(row.name || "Customer")}</b><small>${safe(row.email)}</small></div></div>`;
+  };
+  function licenseRow(l, index, canView) {
+    const expired = l.expiry_date && date(l.expiry_date) < new Date();
+    const state = l.retired ? "replaced" : expired && l.status !== "blocked" ? "expired" : l.status;
+    const usable = ["active","inactive"].includes(state);
+    const available = l.source && usable && canView;
+    const label = !l.source ? "Last 4 only" : !usable ? "Unavailable" : canView ? "View key" : "Owner only";
+    const hint = `<span>${ending(l.license_hint)}<small>${label}</small></span>`;
+    const keyCell = available
+      ? `<button type="button" class="keyCell" data-row="view" data-index="${index}"
+          aria-label="View full license key ending in ${safe(l.license_hint)}" aria-haspopup="dialog"
+          title="View full license key"><span class="keyEye">${icon("eye")}</span>${hint}</button>`
+      : `<div class="keyCell"><span class="keyLocked">${icon("lock")}</span>${hint}</div>`;
+    const expiry = l.expiry_date && !isNaN(date(l.expiry_date)) ? dates.format(date(l.expiry_date)) : "No expiry";
+    return [
+      customer(l), keyCell, badge(state),
+      `<span class="plan">${safe(l.license_type)}</span><small>${expiry}</small>`, when(l.created_at, l.source),
+      l.retired ? "—" : `<button class="more" data-row="manage" data-index="${index}" aria-label="Manage license ending ${safe(l.license_hint)}">${icon("more")}</button>`,
+    ];
+  }
+  function customerRow(u, index) {
+    const payments = u.purchase_history.map(p => `<div class="payment">${safe(p.paymentId)}
+      <small>${p.amount == null ? "" : safe(p.currency || "")+" "+(p.amount / 100).toFixed(2)+" · "}Email ${safe(p.delivery)}</small></div>`);
+    return [
+      customer(u),
+      `<button class="view" data-row="licenses" data-index="${index}">${u.license_count} ${u.license_count === 1 ? "license" : "licenses"} ${icon("next")}</button>`,
+      payments.length ? payments[0] + (payments.length > 1 ? `<details><summary>${payments.length - 1} more</summary>${payments.slice(1).join("")}</details>` : "") : "No purchases",
+      when(u.created_at),
+    ];
+  }
+  let listing, searchDelay, loadController;
+  const pageSize = () => {
+    const size = Number(localStorage.getItem("velo.pageSize"));
+    return [10,20,50].includes(size) ? size : 20;
+  };
+  function resetListing(q = "") {
+    listing = { page:1, size:pageSize(), status:"", oldest:false, q, exactEmail:!!q };
+  }
+  function renderRecords(name) {
+    const spec = records[name];
+    const option = (value, text, current) =>
+      `<option value="${value}" ${value === current ? "selected" : ""}>${text}</option>`;
+    app.innerHTML = `<article class="wide records" data-table="${name}">
+      <div class="filters">
+        <label class="find">${icon("search")}<input type="search" name="filter" aria-label="Search ${name}" placeholder="${spec.placeholder}" maxlength="254" autocomplete="off" spellcheck="false" /></label>
+        ${spec.statuses ? `<select id="states" aria-label="Filter by status"><option value="">All statuses</option>
+          ${spec.statuses.map(s => option(s,s[0].toUpperCase()+s.slice(1),listing.status)).join("")}</select>` : ""}
+        <select id="order" aria-label="Sort records">${option(0,"Newest first",+listing.oldest)}${option(1,"Oldest first",+listing.oldest)}</select>
+      </div>
+      <div class="results" aria-live="polite"></div>
+      <div class="pagination"></div>
+    </article>`;
+    const search = $('[name="filter"]');
+    search.value = listing.q;
+    search.oninput = () => {
+      listing.q = search.value;
+      listing.exactEmail = false;
+      listing.page = 1;
+      loadController?.abort();
+      clearTimeout(searchDelay);
+      searchDelay = setTimeout(loadRows, 220);
+    };
+    if ($("#states")) $("#states").onchange = e => {
+      listing.status = e.target.value;
+      listing.page = 1;
+      loadRows();
+    };
+    $("#order").onchange = e => {
+      listing.oldest = e.target.value === "1";
+      listing.page = 1;
+      loadRows();
+    };
+    loadRows();
+  }
+  function loadError(target, err, retry) {
+    target.innerHTML = `<div class="wide empty"><h2>Couldn’t load this section</h2><p>${safe(err.name === "TimeoutError" ? "The server took too long to respond." : err.message)}</p><button>Try again</button></div>`;
+    target.querySelector("button").onclick = retry;
+  }
+  async function loadRows() {
+    clearTimeout(searchDelay);
+    loadController?.abort();
+    const results = $(".results"), footer = $(".pagination");
+    if (!results) return;
+    const spec = records[current], controller = loadController = new AbortController();
+    const deadline = setTimeout(() => controller.abort(new DOMException("Timed out","TimeoutError")), 12000);
+    const valid = () => results.isConnected && !controller.signal.aborted;
+    results.setAttribute("aria-busy","true");
+    if (!results.firstChild) results.innerHTML = skeleton;
+    try {
+      const { rows, page, pages, size, total, owner, standardDays: days } = await api("records/"+current.toLowerCase(), listing, "POST", token, controller.signal);
+      const setup = local && current === "Licenses" && !owner &&
+        await api("local-mode", undefined, "GET", token, controller.signal).then(info => info.preview === true, () => false);
+      if (!valid()) return;
+      rememberDuration(days);
+      listing.page = page;
+      const heading = spec.headings.map(h => `<th scope="col">${h}</th>`).join("");
+      const body = rows.map((r,i) => `<tr>${spec.render(r,i,owner || setup).map((v,j) =>
+        `<td data-label="${spec.headings[j]}">${v}</td>`).join("")}</tr>`).join("");
+      const filtered = listing.q || listing.status;
+      results.innerHTML = rows.length
+        ? `<table aria-label="${current}"><thead><tr>${heading}</tr></thead><tbody>${body}</tbody></table>`
+        : `<div class="empty">${icon(filtered ? "search" : current)}<h2>${filtered ? "No matches" : "No "+current.toLowerCase()+" yet"}</h2>
+          ${filtered ? '<button data-row="reset">Clear filters</button>' : current === "Licenses" ? "<p>New purchases and manual keys will appear here.</p>" : ""}</div>`;
+      results.onclick = e => {
+        const b = e.target.closest("[data-row]");
+        if (!b || !valid()) return;
+        const record = rows[Number(b.dataset.index)];
+        switch (b.dataset.row) {
+          case "reset": resetListing(); renderRecords(current); break;
+          case "view": viewKey(record, setup); break;
+          case "manage": manageKey(record); break;
+          case "licenses": show("Licenses",record.email); window.scrollTo(0,0); break;
+        }
+      };
+      footer.innerHTML = `<span>${total ? numberFormat.format((page-1)*size+1)+"–"+numberFormat.format((page-1)*size+rows.length)+" of " : ""}${numberFormat.format(total)} records</span>
+        <label>Rows <select aria-label="Rows per page">${[10,20,50].map(n=>`<option ${size === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+        <div><button aria-label="Previous page" ${page === 1 ? "disabled" : ""}>${icon("previous")}</button>
+        ${page} / ${pages}<button aria-label="Next page" ${page === pages ? "disabled" : ""}>${icon("next")}</button></div>`;
+      footer.querySelector("select").onchange = e => {
+        listing.size = Number(e.target.value);
+        localStorage.setItem("velo.pageSize", listing.size);
+        listing.page = 1;
+        loadRows();
+      };
+      footer.querySelectorAll("button").forEach((btn,i) => btn.onclick = () => {
+        listing.page = page + (i ? 1 : -1);
+        window.scrollTo(0,0);
+        loadRows();
+      });
+    } catch (err) {
+      if (valid() || (results.isConnected && loadController === controller && err.name === "TimeoutError")) {
+        footer.replaceChildren();
+        results.onclick = null;
+        loadError(results,err,loadRows);
+      }
+    } finally {
+      clearTimeout(deadline);
+      if (loadController === controller) results.removeAttribute("aria-busy");
+    }
+  }
+  const dialog = $("#licenseDialog");
+  let hideTimer;
+  function dismiss() {
+    clearTimeout(hideTimer);
+    dialog.close();
+    dialog.replaceChildren();
+  }
+  window.addEventListener("pagehide", dismiss);
+  dialog.oncancel = e => {
+    e.preventDefault();
+    if (!dialog.matches("[aria-busy=true]")) dismiss();
+  };
+  function pop(title, body) {
+    clearTimeout(hideTimer);
+    dialog.innerHTML = `<div class="dialogTop"><span>${icon("Licenses")}Velo 400X</span>
+      <button aria-label="Close" type="button">${icon("close")}</button></div>
+      <h2 id="dialogHeading">${title}</h2>${body}<p role="alert"></p>`;
+    dialog.querySelector("button").onclick = dismiss;
+    if (!dialog.open) dialog.showModal();
+    dialog.querySelector("input, .primary, .done")?.focus();
+  }
+  async function runDialog(btn, handler) {
+    if (dialog.getAttribute("aria-busy") === "true") return;
+    const close = dialog.querySelector("button");
+    const message = dialog.querySelector("[role=alert]");
+    message.textContent = "";
+    btn.disabled = close.disabled = true;
+    dialog.setAttribute("aria-busy","true");
+    try { await handler(); }
+    catch (err) { message.textContent = err.message; }
+    finally {
+      btn.disabled = close.disabled = false;
+      dialog.removeAttribute("aria-busy");
+    }
+  }
+  function displayKey(result, created) {
+    pop(created ? "License created" : "Saved license key", `<p class="recipient">${safe(result.email)}</p>
+      ${created && result.licenseType ? `<p><span class="plan">${safe(result.licenseType)}</span> · ${result.expiryDate ? "Expires " + dates.format(date(result.expiryDate)) : "No expiry"} · One device</p>` : ""}
+      <div class="keyBox"><small>Full license key</small><output></output>
+        <div role="status"></div></div>
+      <p>${created ? "Manual licenses are shared by you. No email was sent." : "Share only with the verified license owner."}</p>
+      ${result.saved === false ? '<p class="warning">Recovery storage unavailable. Save a copy before closing.</p>' : ""}
+      <div class="dialogActions"><button class="done">Done</button><button class="primary">${icon("copy")}Copy key</button></div>`);
+    const output = dialog.querySelector("output");
+    output.textContent = result.licenseKey;
+    const status = dialog.querySelector("[role=status]");
+    async function copy() {
+      try {
+        await navigator.clipboard.writeText(output.textContent);
+        status.innerHTML = icon("check") + "Copied to clipboard";
+      } catch {
+        if (!output.isConnected) return;
+        const range = document.createRange();
+        range.selectNodeContents(output);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        status.textContent = "Key selected. Use Copy or Ctrl+C.";
+      }
+    }
+    dialog.querySelector(".primary").onclick = copy;
+    dialog.querySelector(".done").onclick = dismiss;
+    if (created) copy();
+    if (result.saved !== false) hideTimer = setTimeout(dismiss, 90000);
+  }
+  function createKey() {
+    if (standardDays === null) return notice("Refresh Licenses to load the server’s validity settings.", true);
+    pop("Create license", `<p>Enter the customer’s activation details. You’ll share the key manually.</p>
+      <form data-path="manual-license">
+      ${field("name","Customer name","","text",'required minlength="2" maxlength="80" autocomplete="off" placeholder="Full name"')}
+      ${field("email","Activation email","","email",'required autocomplete="off" placeholder="customer@example.com"')}
+      <div class="pair">${select("licenseType","License type",types)}
+      ${field("expiryDays","Validity in days","","number",'min="0" max="3650" placeholder="Store default"')}</div>
+      <p id="duration" aria-live="polite"></p>
+      <button class="primary">${icon("add")}Generate & copy</button></form>`);
+    const f = dialog.querySelector("form");
+    const days = f.elements.expiryDays;
+    const updateDuration = () => {
+      const type = f.elements.licenseType.value;
+      days.disabled = type === "lifetime" || (type === "standard" && standardDays === 0);
+      days.required = type === "trial";
+      days.min = days.required ? 1 : 0;
+      days.value = "";
+      days.parentElement.firstChild.textContent = days.disabled ? "Validity" : "Validity in days";
+      days.placeholder = days.disabled ? "No expiry" : days.required ? "Required" : standardDays + " days";
+      $("#duration").textContent = days.disabled ? "Permanent on one device. Choose Trial to set an end date." : days.required
+        ? "Enter the number of days for the trial." : "Leave blank for " + standardDays + " days or use 0 for no expiry.";
+    };
+    f.elements.licenseType.onchange = updateDuration;
+    updateDuration();
+    f.onsubmit = e => {
+      e.preventDefault();
+      const data = values(f);
+      if (days.disabled) data.expiryDays = 0;
+      const duration = data.expiryDays ?? standardDays;
+      if (!confirm("Create a " + data.licenseType + " license for " + data.email +
+        " (" + (duration === 0 ? "no expiry" : duration + " days") + ")?")) return;
+      runDialog(f.querySelector(".primary"), async () => {
+        const result = await api("manual-license",data);
+        if (!f.isConnected) return;
+        resetListing();
+        renderRecords("Licenses");
+        displayKey(result,true);
+      });
+    };
+  }
+  $("#issue").onclick = createKey;
+  function viewKey(row, setup = false) {
+    const intro = setup
+      ? "Set up a local owner login once to view saved keys. This replaces the preview shortcut. Use a test email and a separate password."
+      : `Confirm your owner password to view the key ending in <b>${safe(row.license_hint)}</b>. This access is logged.`;
+    const fields = setup
+      ? field("email", "Local admin email", "", "email", 'autocomplete="off" required') +
+        field("password", "New local password · 8+ characters", "", "password", 'autocomplete="new-password" minlength="8" required') +
+        field("repeat", "Confirm local password", "", "password", 'autocomplete="new-password" minlength="8" required')
+      : field("password","Admin password","","password",'autocomplete="current-password" required');
+    pop(setup ? "Set up local sign-in" : "View license key", `${customer(row)}
+      <p>${intro}</p><form>${fields}
+      <button class="primary">${icon("lock")}${setup ? "Create local login & view key" : "View key"}</button></form>`);
+    const f = dialog.querySelector("form");
+    f.onsubmit = e => {
+      e.preventDefault();
+      runDialog(f.querySelector(".primary"), async () => {
+        const password = f.elements.password.value;
+        if (setup) {
+          if (password !== f.elements.repeat.value) throw Error("Both local passwords must match.");
+          const account = await api("local-setup", {email:f.elements.email.value, password});
+          if (!f.isConnected) return;
+          useAdminSession(account);
+          loadRows();
+        }
+        f.reset();
+        try {
+          const result = await api("licenses/"+row.id+"/reveal", {password});
+          if (f.isConnected) displayKey(result,false);
+        } catch (error) {
+          if (!setup || !f.isConnected) throw error;
+          viewKey(row);
+          dialog.querySelector("[role=alert]").textContent = error.message;
+        }
+      });
+    };
+  }
+  function manageKey(row) {
+    const blocked = row.status === "blocked";
+    const operations = [
+      [blocked ? "Unblock" : "Block", blocked ? "Restore access to this license." : "Pause access on all devices.", blocked ? "/unblock" : "/block"],
+      ["Reset device", "Clear the current device binding.", "/reset-device"],
+      ["Revoke", "Block access and clear the linked device.", ""],
+    ];
+    pop("Manage license", `${customer(row)}<div class="keySummary">${ending(row.license_hint)} ${badge(row.status)}</div>
+      ${operations.map(([label,detail])=>`<div class="operation"><p>${detail}</p><button>${label}</button></div>`).join("")}`);
+    dialog.querySelectorAll(".operation button").forEach((btn,i) => btn.onclick = () => {
+      const [label,,suffix] = operations[i];
+      if (!confirm(`${label} license ending ${row.license_hint} for ${row.email}?`)) return;
+      runDialog(btn, async () => {
+        await api("licenses/"+row.id+suffix,{},suffix ? "POST":"DELETE");
+        if (!btn.isConnected) return;
+        dismiss();
+        notice("License updated.");
+        loadRows();
+      });
+    });
+  }
+  const skeleton = '<div class="skeleton wide" role="status" aria-label="Loading"><i></i><i></i><i></i></div>';
+  async function show(name, query) {
     if (!Object.hasOwn(pages, name)) return;
+    clearTimeout(searchDelay);
+    loadController?.abort();
+    if (name !== current || query !== undefined || !listing) resetListing(query);
     current = name;
     sessionStorage.setItem("velo.section", name);
     const stamp = ++revision;
     login.hidden = true;
     $("#signout").hidden = $("#desk").hidden = false;
     $("#title").textContent = name;
-    document
-      .querySelectorAll("nav button")
-      .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.route === name)));
+    traffic?.start(name);
+    $("#description").textContent = descriptions[name];
+    $("#issue").hidden = name !== "Licenses";
+    $("#issue").disabled = standardDays === null;
+    document.querySelectorAll("nav button").forEach(b =>
+      b.setAttribute("aria-pressed", String(b.dataset.route === name)));
     const activeTab = $("nav [aria-pressed=true]");
     if (activeTab && activeTab.parentElement.scrollWidth > activeTab.parentElement.clientWidth)
       activeTab.scrollIntoView({ block: "nearest", inline: "center" });
-    app.textContent = "Loading…";
+    if (records[name]) return renderRecords(name);
+    app.innerHTML = skeleton;
     try {
       const html = await pages[name]();
       if (stamp !== revision) return;
       app.innerHTML = html;
+      if (name === "Traffic") {
+        if (!traffic) throw Error("Reload to open traffic reports.");
+        traffic.open($("#trafficDashboard"));
+      }
       const search = app.querySelector("[name=filter]");
       if (search)
         search.oninput = () => {
@@ -583,7 +936,7 @@
             item.hidden = !item.textContent.toLowerCase().includes(search.value.toLowerCase());
         };
     } catch (err) {
-      if (stamp === revision) app.textContent = err.message;
+      if (stamp === revision) loadError(app,err,() => show(current));
     }
   }
   $("#reload").onclick = () => show(current);
@@ -616,6 +969,7 @@
       const [section, target] = route.split("/");
       show(section).then(() => {
         if (!target || current !== section) return;
+        if (target === "manual-license") return createKey();
         const node =
           target === "filter"
             ? app.querySelector('[name="filter"]')
@@ -632,11 +986,6 @@
       if (id === "clearVideo") {
         btn.form.elements.youtubeUrl.value = "";
         btn.form.elements.youtubeUrl.focus();
-        return;
-      }
-      if (id === "copyKey") {
-        await navigator.clipboard.writeText(btn.form.querySelector("output").textContent);
-        notice("License key copied.");
         return;
       }
       if (id === "retryDelivery" && !confirm("Resend the same replacement key to the registered email?"))
@@ -663,7 +1012,7 @@
   };
   app.addEventListener("input", (e) => {
     const f = e.target.form;
-    if (f?.dataset.path.startsWith("upload/") && ["notes", "version"].includes(e.target.name))
+    if (f?.dataset.path?.startsWith("upload/") && ["notes", "version"].includes(e.target.name))
       f.querySelector("iframe").hidden = true;
   });
   app.onsubmit = (e) => {
@@ -708,15 +1057,6 @@
         const result = await api(path, data);
         notice(result.queued + " messages queued.");
         show(current);
-        return;
-      } else if (path === "manual-license") {
-        if (data.licenseType === "trial" && !data.expiryDays)
-          throw Error("Enter the number of trial days.");
-        if (!confirm("Issue a license to " + data.email + "?")) return;
-        const result = await api(path, data);
-        f.querySelector("output").textContent = result.licenseKey;
-        if (!f.querySelector('[data-action="copyKey"]'))
-          f.insertAdjacentHTML("beforeend", action("copyKey", "Copy key"));
         return;
       } else {
         if (data.discountType === "percent" && data.discountValue > 100)

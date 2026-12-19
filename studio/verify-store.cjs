@@ -276,6 +276,10 @@ const root = "http://127.0.0.1:8080/";
         ]) {
           await click('.shortcuts [data-route="' + route + '"]');
           await page.waitForSelector("#workspace :is(form,article)");
+          if (route === "Licenses/manual-license") {
+            await page.waitForSelector('#licenseDialog form[data-path="manual-license"]');
+            await page.keyboard.press("Escape");
+          }
           await wait(100);
           console.log(
             route,

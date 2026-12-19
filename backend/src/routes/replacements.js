@@ -1,3 +1,4 @@
+import { rememberKey } from "../services/adminKeys.js";
 import crypto from "node:crypto";
 import express from "express";
 import rateLimit from "express-rate-limit";
@@ -390,6 +391,7 @@ async function deliverReplacement(id) {
       VALUES(?,?,?,'inactive',?,?)`,
           )
           .run(hash, licenseHint(key), old.user_id, old.license_type, old.expiry_date);
+        rememberKey(result.lastInsertRowid, key, "replacement");
         db.prepare("UPDATE licenses SET status='blocked',device_id=NULL WHERE id=?").run(old.id);
         db.prepare("DELETE FROM devices WHERE license_id=?").run(old.id);
         db.prepare("DELETE FROM download_tokens WHERE license_hash=?").run(old.license_hash);

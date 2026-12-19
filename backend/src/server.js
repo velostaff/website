@@ -1,5 +1,7 @@
 import path from "path";
+import { readFileSync } from "node:fs";
 import express from "express";
+import { mountTraffic } from "./services/traffic.js";
 import { storeCors } from "./middleware/storeCors.js";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
@@ -23,10 +25,14 @@ app.use(
 );
 
 app.use(storeCors(config));
+mountTraffic(app, config);
+// Live reporting and checkout use independent request budgets.
+const polling = req => req.method === "GET" && /^\/api\/admin\/traffic(?:\/live)?\/?$/.test(req.path);
 app.use(
   rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: 220,
+    limit: req => polling(req) ? 1000 : 220,
+    keyGenerator: req => (polling(req) ? "poll:" : "api:") + req.ip,
     standardHeaders: true,
     legacyHeaders: false,
   }),
@@ -57,7 +63,17 @@ app.use("/api", (req, res, next) => {
 });
 app.use("/api", publicRoutes);
 app.use("/api/admin", adminRoutes);
-app.get(["/admin.js", "/admin.css"], (req, res) =>
+// Direct loopback admin pages must target the API that served them, even
+// when a separate local store or test instance already occupies port 4000.
+if (config.nodeEnv !== "production") {
+  const localAdmin = readFileSync(path.join(__dirname, "../admin/admin.js"), "utf8");
+  app.get(["/admin.js", "/admin/admin.js"], (req, res) => {
+    const port = String(req.socket.localPort);
+    res.type("js").set("Cache-Control", "no-store").send(localAdmin
+      .replaceAll("http://127.0.0.1:4000", "http://127.0.0.1:" + port));
+  });
+}
+app.get(["/traffic-admin.js", "/admin.js", "/admin.css"], (req, res) =>
   res.sendFile(path.join(__dirname, "../admin", path.basename(req.path))),
 );
 app.get(["/admin.php", "/admin.html"], (req, res) => {

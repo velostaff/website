@@ -125,6 +125,24 @@ CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
 CREATE INDEX IF NOT EXISTS idx_licenses_user_id ON licenses(user_id);
 CREATE INDEX IF NOT EXISTS idx_devices_license_id ON devices(license_id);
 CREATE INDEX IF NOT EXISTS idx_activation_attempts_created ON activation_attempts(created_at);
+-- Imported ISO timestamps use T while SQLite timestamps use a space.
+CREATE INDEX IF NOT EXISTS admin_users_recent ON users(replace(substr(created_at,1,19),'T',' '), id);
+CREATE INDEX IF NOT EXISTS admin_licenses_recent ON licenses(replace(substr(created_at,1,19),'T',' '), id);
+CREATE INDEX IF NOT EXISTS admin_licenses_status ON licenses(status, replace(substr(created_at,1,19),'T',' '), id);
+
+-- Recovery is separate from the activation record. Never backfill historical hints.
+CREATE TABLE IF NOT EXISTS admin_license_keys (
+  license_id INTEGER PRIMARY KEY REFERENCES licenses(id) ON DELETE CASCADE,
+  sealed BLOB NOT NULL,
+  source TEXT NOT NULL CHECK(source IN ('manual','purchase','replacement')),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS admin_key_access (
+  id INTEGER PRIMARY KEY,
+  admin_id INTEGER NOT NULL,
+  license_id INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 `);
 
 try {
@@ -133,18 +151,8 @@ try {
   if (!String(error.message || "").includes("duplicate column")) throw error;
 }
 
-if (Number(config.licenseExpiryDays) <= 0) {
-  db.prepare(`
-    UPDATE licenses
-    SET expiry_date = NULL,
-        status = CASE
-          WHEN status = 'expired' AND device_id IS NULL THEN 'inactive'
-          WHEN status = 'expired' AND device_id IS NOT NULL THEN 'active'
-          ELSE status
-        END
-    WHERE status != 'blocked' AND license_type = 'standard'
-  `).run();
-}
+// Issuance defaults apply to new keys. Never rewrite existing license validity
+// or device state during schema setup or an admin release.
 
 db.prepare(`
   DELETE FROM activation_attempts

@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import Database from "better-sqlite3";
 import dotenv from "dotenv";
 import { remoteLink } from "../src/utils/remoteEditions.js";
+import { verifyLicenseSnapshot } from "./verify-licenses.mjs";
 
 const release = resolve(import.meta.dirname, "..");
 const file = (name) => join(release, name);
@@ -71,13 +72,14 @@ async function prepare() {
       pm.pm_exec_path === resolve("src/server.js"),
     "Check the PM2 process, working directory and entry point.",
   );
-  dotenv.config();
+  const storeEnv = dotenv.config().parsed;
   dotenv.config({ path: ".env.store" });
   const e = process.env;
   for (const key of [
     "NODE_ENV",
     "DATABASE_PATH",
     "LICENSE_HASH_SECRET",
+    "LICENSE_EXPIRY_DAYS",
     "JWT_SECRET",
     "PORT",
     "PUBLIC_BASE_URL",
@@ -135,6 +137,10 @@ async function prepare() {
   const { config } = await import("../src/config.js");
   requireCheck(resolve(config.databasePath) === rehearsal, "The rehearsal database was not selected.");
   requireCheck(
+    storeEnv?.LICENSE_EXPIRY_DAYS?.trim() && Number(storeEnv.LICENSE_EXPIRY_DAYS) === config.licenseExpiryDays,
+    "The Standard validity setting is missing or differs from the VPS .env.",
+  );
+  requireCheck(
     config.currentDrive?.href === drive.href && config.legacyR2?.href === r2.href,
     "Check edition configuration.",
   );
@@ -161,15 +167,7 @@ async function prepare() {
       );
       if (table === "licenses") console.log(n, "licenses in the consistent backup and rehearsal.");
     }
-    requireCheck(
-      !db
-        .prepare(
-          `SELECT id,license_hash,user_id,device_id,status,expiry_date FROM old.licenses
-        EXCEPT SELECT id,license_hash,user_id,device_id,status,expiry_date FROM main.licenses LIMIT 1`,
-        )
-        .get(),
-      "Existing license state changed during rehearsal.",
-    );
+    verifyLicenseSnapshot(db);
     requireCheck(editionPath("legacy") && editionPath("current"), "Check the private ZIP paths.");
     writeFileSync(file("port"), String(config.port), { flag: "wx" });
   } finally {

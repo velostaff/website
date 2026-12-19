@@ -1,3 +1,7 @@
+import rateLimit from "express-rate-limit";
+import { isKeyOwner, readSavedKey, rememberKey } from "../services/adminKeys.js";
+import { trafficReport } from "../services/traffic.js";
+import { adminRecords } from "../services/adminRecords.js";
 import fs from "fs";
 import { editionPath } from "../utils/downloadLink.js";
 import { randomUUID } from "node:crypto";
@@ -162,13 +166,17 @@ function hydrateCouponLocal(coupon) {
   );
 }
 
-adminRoutes.post("/login", validate(adminLoginSchema), (req, res) => {
-  const admin = db.prepare("SELECT * FROM admins WHERE email = ? COLLATE NOCASE").get(req.body.email);
-  if (!admin || !bcrypt.compareSync(req.body.password, admin.password_hash)) {
-    return res.status(401).json({ error: "Invalid admin credentials" });
-  }
+adminRoutes.post("/login", validate(adminLoginSchema), async (req, res, next) => {
+  try {
+    const admin = db.prepare("SELECT * FROM admins WHERE email = ? COLLATE NOCASE").get(req.body.email);
+    if (!admin || !(await bcrypt.compare(req.body.password, admin.password_hash))) {
+      return res.status(401).json({ error: "Invalid admin credentials" });
+    }
 
-  return res.json({ token: createAdminToken(admin) });
+    return res.json({ token: createAdminToken(admin) });
+  } catch (error) {
+    next(error);
+  }
 });
 
 // Only the local preview may exchange its developer session for its first account.
@@ -233,8 +241,13 @@ adminRoutes.post("/local-setup", validate(localSetupSchema), async (req, res, ne
     next(error);
   }
 });
+adminRoutes.get(["/traffic", "/traffic/live"], trafficReport);
 adminRoutes.use(replacementAdmin);
 adminRoutes.use(manageCommunity);
+// Use the same effective default as the checkout issuer. No credentials or env
+// values other than the duration are sent to the authenticated admin UI.
+const standardDays = Number.isFinite(config.licenseExpiryDays) && config.licenseExpiryDays > 0
+  ? config.licenseExpiryDays : 0;
 adminRoutes.get("/overview", (req, res) => {
   const readiness = {
     supportAI: !!process.env.SUPPORT_AI_KEY?.trim(),
@@ -252,7 +265,7 @@ adminRoutes.get("/overview", (req, res) => {
     (SELECT COUNT(*) FROM reviews WHERE state='pending') pending`,
     )
     .get();
-  res.json({ readiness, counts });
+  res.json({ readiness, counts, standardDays, ...(req.app.locals.sampleTraffic ? { demo: true } : {}) });
 });
 
 adminRoutes.get("/settings/tutorial", async (req, res) => {
@@ -579,6 +592,40 @@ adminRoutes.delete("/pricing/coupons/:code", async (req, res) => {
   res.json({ status: "success" });
 });
 
+adminRoutes.post("/records/:section", (req, res) => {
+  res.set("Cache-Control", "private, no-store");
+  const result = adminRecords(req.params.section, req.body || {});
+  if (!result) return res.status(404).json({ error: "Unknown section" });
+  res.json({ ...result, owner: isKeyOwner(req.admin), standardDays });
+});
+
+const revealLimit = rateLimit({
+  windowMs: 5 * 60_000,
+  limit: 6,
+  skipSuccessfulRequests: true,
+  keyGenerator: req => String(req.admin.sub),
+  message: { error: "Please wait five minutes before trying again." },
+});
+
+adminRoutes.post("/licenses/:id/reveal", revealLimit, async (req, res, next) => {
+  res.set("Cache-Control", "private, no-store");
+  try {
+    if (!isKeyOwner(req.admin))
+      return res.status(403).json({ error: "Only the store owner can view a saved key." });
+    const id = Number(req.params.id);
+    const password = req.body?.password;
+    const admin = db.prepare("SELECT password_hash FROM admins WHERE id=?").get(req.admin.sub);
+    if (!admin || typeof password !== "string" || password.length > 1024 ||
+        !(await bcrypt.compare(password, admin.password_hash)))
+      return res.status(403).json({ error: "Check your admin password." });
+    const result = Number.isSafeInteger(id) && readSavedKey(id, req.admin);
+    if (!result) return res.status(404).json({ error: "No usable key is saved for this license." });
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+});
+
 adminRoutes.get("/users", (req, res) => {
   const rows = db
     .prepare(
@@ -701,34 +748,41 @@ adminRoutes.get("/activation-attempts", (req, res) => {
 
 adminRoutes.post("/manual-license", validate(manualLicenseSchema), (req, res) => {
   const { name, email, licenseType, expiryDays } = req.body;
+  if (licenseType === "standard" && standardDays === 0 && expiryDays > 0)
+    return res.status(400).json({ error: "Standard is permanent. Select Trial for a limited duration." });
   if (licenseType === "trial" && !expiryDays)
     return res.status(400).json({ error: "Enter a positive trial duration in days." });
-  const user = db.prepare("SELECT * FROM users WHERE email = ?").get(email);
-  const userId = user
-    ? user.id
-    : db.prepare("INSERT INTO users (name, email) VALUES (?, ?)").run(name, email).lastInsertRowid;
+  const expires = expiryDate(licenseType === "lifetime" ? 0 : (expiryDays ?? standardDays));
+  res.set("Cache-Control", "private, no-store");
+  const result = db.transaction(() => {
+    const user = db.prepare("SELECT * FROM users WHERE email = ?").get(email);
+    const userId = user
+      ? user.id
+      : db.prepare("INSERT INTO users (name, email) VALUES (?, ?)").run(name, email).lastInsertRowid;
 
-  for (let i = 0; i < 8; i += 1) {
-    const key = generateLicenseKey();
-    try {
-      db.prepare(
-        `
-        INSERT INTO licenses (license_hash, license_hint, user_id, status, expiry_date, license_type)
-        VALUES (?, ?, ?, 'inactive', ?, ?)
-      `,
-      ).run(
-        hashLicenseKey(key),
-        licenseHint(key),
-        userId,
-        expiryDate(licenseType === "lifetime" ? 0 : (expiryDays ?? config.licenseExpiryDays)),
-        licenseType,
-      );
-      return res.status(201).json({ status: "success", email, licenseKey: key });
-    } catch (error) {
-      if (!String(error.message).includes("UNIQUE")) throw error;
+    for (let i = 0; i < 8; i += 1) {
+      const key = generateLicenseKey();
+      try {
+        const inserted = db.prepare(
+          `
+          INSERT INTO licenses (license_hash, license_hint, user_id, status, expiry_date, license_type)
+          VALUES (?, ?, ?, 'inactive', ?, ?)
+        `,
+        ).run(
+          hashLicenseKey(key),
+          licenseHint(key),
+          userId,
+          expires,
+          licenseType,
+        );
+        const saved = rememberKey(inserted.lastInsertRowid, key, "manual");
+        return { status: "success", email, licenseKey: key, saved, licenseType, expiryDate: expires };
+      } catch (error) {
+        if (!String(error.message).includes("UNIQUE")) throw error;
+      }
     }
-  }
-
+  })();
+  if (result) return res.status(201).json(result);
   return res.status(500).json({ error: "Could not generate manual license" });
 });
 

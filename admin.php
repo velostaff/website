@@ -11,8 +11,9 @@
       if (/^(?:www\.)?keshavwithvelo\.in$|^(?:[a-f0-9]{8}\.)?keshavwithvelo\.pages\.dev$/.test(location.hostname))
         location.replace("https://api.keshavwithvelo.in/admin/");
     </script>
-    <link rel="stylesheet" href="admin.css?v=reissue10" />
-    <script defer src="admin.js?v=store11"></script>
+    <link rel="stylesheet" href="admin.css?v=desk10" />
+    <script defer src="traffic-admin.js?v=3"></script>
+    <script defer src="admin.js?v=desk10"></script>
   </head>
   <body>
     <header>
@@ -48,12 +49,18 @@
       <noscript>Enable JavaScript to open the admin dashboard.</noscript>
       <section id="desk" hidden>
         <nav aria-label="Admin sections"></nav>
-        <div class="bar">
-          <h1 id="title"></h1>
-          <button id="reload">↻ Refresh</button>
+        <div class="content">
+          <div class="bar">
+            <div><h1 id="title"></h1><p id="description"></p></div>
+            <div class="toolbar">
+              <button id="reload" aria-label="Refresh"></button>
+              <button class="primary" id="issue" hidden>Create license</button>
+            </div>
+          </div>
+          <div id="workspace"></div>
         </div>
-        <div id="workspace"></div>
       </section>
+      <dialog id="licenseDialog" aria-labelledby="dialogHeading"></dialog>
       <div role="status" hidden id="status"></div>
     </main>
   </body>

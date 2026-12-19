@@ -314,6 +314,26 @@ test("store accounts, news, reviews and edition management", async (t) => {
     const after = await json("admin/versions", undefined, admin);
     assert.equal(after.find((v) => v.is_active && v.edition === "current").id, active.id);
   });
+  await t.test("Standard binds one device per key, not one key per device", async () => {
+    const email = "device-ownership@example.test";
+    const first = "test-editor-device-one";
+    const second = "test-editor-device-two";
+    const keys = [];
+    for (let i = 0; i < 2; i++) {
+      const { licenseKey } = await json("admin/manual-license",
+        { email, name: "Device test", licenseType: "standard", expiryDays: 0 }, admin, 201);
+      keys.push(licenseKey);
+      await json("activate", { email, licenseKey, deviceFingerprint: first });
+    }
+    assert.notEqual(keys[0], keys[1]);
+    for (const licenseKey of keys) {
+      await json("activate", { email, licenseKey, deviceFingerprint: second }, null, 409);
+      await json("verify-license", { licenseKey, deviceFingerprint: second }, null, 403);
+      const check = await json("verify-license", { licenseKey, deviceFingerprint: first });
+      assert.equal(check.status, "valid");
+      assert.equal(check.expiryDate, null);
+    }
+  });
   await t.test("activation, verification, device reset and lifetime expiry", async () => {
     const email = "lifetime@example.com";
     const { licenseKey } = await json(

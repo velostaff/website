@@ -206,6 +206,7 @@ test("license replacement", async (t) => {
       assert.equal(delivered(), newKey);
       assert.equal(info(key).status, "blocked");
       assert.equal(info(newKey).license_type, old.license_type);
+      assert.equal(db.prepare("SELECT source FROM admin_license_keys WHERE license_id=?").get(info(newKey).id).source, "replacement");
       assert.equal(info(newKey).expiry_date, old.expiry_date);
       assert.equal(db.prepare("SELECT sealed_key FROM license_replacements").get().sealed_key, null);
       assert.equal((await request(oldLink.replace("/api/", "/"))).status, 403);

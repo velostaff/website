@@ -50,6 +50,9 @@ const files = new Set([
   "styles.css",
   "preview.css",
   "script.js",
+  "traffic.js",
+  "admin/traffic-admin.js",
+  "traffic-admin.js",
   "catalog.js",
   "preview.js",
   "motion.js",
@@ -115,7 +118,7 @@ const types = {
 };
 function source(name) {
   if (name.startsWith("admin/")) return path.join(root, "backend", name);
-  if (name === "admin.js" || name === "admin.css") return path.join(root, "backend/admin", name);
+  if (name === "traffic-admin.js" || name === "admin.js" || name === "admin.css") return path.join(root, "backend/admin", name);
   return path.join(root, name);
 }
 for (const name of files) checkPublicFile(name, source(name));
@@ -204,7 +207,7 @@ export function createPreview(apiPort = 4000, { useLocalhost = false } = {}) {
     }
     // Multiple independent development or test servers may run side by side.
     // Only substitute local URLs. The deployment build never uses this branch.
-    if (apiPort !== 4000 && ["community.js", "script.js", "admin/admin.js", "admin.js"].includes(file)) {
+    if (apiPort !== 4000 && ["community.js", "script.js", "traffic.js", "admin/admin.js", "admin.js"].includes(file)) {
       const code = fs
         .readFileSync(location, "utf8")
         .replace(/http:\/\/(localhost|127\.0\.0\.1):4000\b/g, "http://$1:" + apiPort);
