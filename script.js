@@ -394,6 +394,28 @@
       $("button", login).disabled = false;
     }
   };
+  // Only request the file after license verification. Keep the file ID out of the catalogue.
+  function currentDownload(sharedLink) {
+    const unavailable = new Error("Download unavailable. Please contact support.");
+    let source;
+    try {
+      source = new URL(sharedLink);
+    } catch {
+      throw unavailable;
+    }
+    if (source.origin !== "https://drive.google.com" || source.username || source.password)
+      throw unavailable;
+    const id = ["/open", "/uc"].includes(source.pathname)
+      ? source.searchParams.get("id")
+      : source.pathname.match(/^\/file\/d\/([\w-]+)(?:\/|$)/)?.[1];
+    if (!id || !/^[\w-]+$/.test(id)) throw unavailable;
+
+    const download = new URL("https://drive.google.com/uc?export=download");
+    download.searchParams.set("id", id);
+    const resourceKey = source.searchParams.get("resourcekey") || source.searchParams.get("resourceKey");
+    if (resourceKey) download.searchParams.set("resourcekey", resourceKey);
+    return download;
+  }
   product.editions.forEach((edition) => {
     const row = document.createElement("div");
     const info = document.createElement("div");
@@ -418,9 +440,10 @@
       button.disabled = true;
       $("#loginStatus").textContent = "";
       try {
-        const { downloadUrl } = await api("customer-download/" + edition.id, session);
-        const url = new URL(downloadUrl);
-        if (url.origin !== base || url.pathname !== "/api/download-link")
+        const current = edition.id === "current";
+        const result = await api("customer-download/" + (current ? "drive" : edition.id), session);
+        const url = current ? currentDownload(result.driveUrl) : new URL(result.downloadUrl);
+        if (!current && (url.origin !== base || url.pathname !== "/api/download-link"))
           throw new Error("Invalid download response.");
         if (access === session) location.assign(url.href);
       } catch (error) {
